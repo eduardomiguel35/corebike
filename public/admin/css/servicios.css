@@ -1,0 +1,366 @@
+/* RESET: Márgenes, rellenos y tipografía base */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+/* CUERPO: Fondo de página y disposición flexible */
+body {
+    background: #f1f5f9;
+    display: flex;
+}
+
+/* SIDEBAR: Panel lateral de navegación con bordes y espaciado */
+.sidebar {
+    width: 260px;
+    background-color: #ffffff;
+    height: 100vh;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #e2e8f0;
+}
+
+.logo h2 {
+    color: #1e293b;
+}
+
+.logo span {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+/* NAVEGACIÓN: Listas, enlaces y estados activos del menú */
+nav {
+    margin-top: 40px;
+}
+
+nav ul {
+    list-style: none;
+}
+
+nav li {
+    padding: 12px 10px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #475569;
+    font-size: 0.95rem;
+    transition: 0.2s;
+}
+
+nav li:hover {
+    background-color: #e2e8f0;
+}
+
+nav li.active {
+    background-color: #dbeafe;
+    color: #2563eb;
+    font-weight: 600;
+}
+
+nav li a {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    width: 100%;
+}
+
+/* PIE DE SIDEBAR: Info de tienda y botón de cierre de sesión */
+.store-info {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.small {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.logout {
+    margin-top: 15px;
+    padding: 12px;
+    border: none;
+    background-color: #ef4444;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.logout:hover {
+    background-color: #dc2626;
+    transform: translateY(-1px);
+}
+
+/* CONTENIDO: Área principal y buscador */
+.content {
+    flex: 1;
+    padding: 40px;
+}
+
+.header h1 {
+    font-size: 26px;
+    color: #1e293b;
+}
+
+.header p {
+    color: #64748b;
+    margin-bottom: 20px;
+}
+
+.search {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 30px;
+    outline: none;
+    transition: 0.2s;
+}
+
+.search:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.1);
+}
+
+/* GRID SERVICIOS: Organización en dos columnas */
+.grid-servicios {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+}
+
+.grid-servicios h2 {
+    margin-bottom: 12px;
+    color: #1e293b;
+}
+
+.lista {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* TARJETAS: Diseño de cada servicio con efectos de elevación */
+.servicio {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    transition: 0.2s;
+    position: relative;
+}
+
+.servicio:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.06);
+}
+
+.servicio h3 {
+    font-size: 16px;
+    color: #1e293b;
+    margin-bottom: 5px;
+}
+
+.servicio p {
+    font-size: 14px;
+    color: #64748b;
+    margin: 4px 0;
+}
+
+/* BOTONES DE ACCIÓN: Colores para responder, iniciar y finalizar */
+.servicio button {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 0.2s;
+    background: #2563eb;
+    color: white;
+}
+
+.servicio button:hover {
+    background: #1d4ed8;
+}
+
+.servicio button:nth-child(4) {
+    background: #facc15;
+    color: #78350f;
+}
+
+.servicio button:nth-child(4):hover {
+    background: #eab308;
+}
+
+.servicio button:nth-child(5) {
+    background: #22c55e;
+    color: white;
+}
+
+.servicio button:nth-child(5):hover {
+    background: #16a34a;
+}
+
+/* ESTADOS VISUALES: Bordes de color según el estatus */
+.servicio.active {
+    border-left: 5px solid #3b82f6;
+}
+
+.rechazado {
+    border-left: 5px solid #ef4444;
+    background: #fef2f2;
+}
+
+.finalizado {
+    border-left: 5px solid #22c55e;
+    background: #f0fdf4;
+}
+
+/* BADGES: Etiquetas de estado redondeadas */
+.estado {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.estado.pendiente_de_recepcion {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.estado.en_reparacion {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.estado.finalizado {
+    background: #dcfce7;
+    color: #166534;
+}
+
+/* MODAL: Ventana emergente con animación de entrada */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.oculto {
+    display: none;
+}
+
+.modalContent {
+    background: white;
+    padding: 30px;
+    border-radius: 14px;
+    width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modalContent h2 {
+    color: #1e293b;
+    margin-bottom: 10px;
+}
+
+.modalContent input,
+.modalContent textarea {
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    font-size: 14px;
+}
+
+.modalContent textarea {
+    resize: none;
+    height: 80px;
+}
+
+/* BOTONES MODAL: Acciones de confirmación y cancelación */
+.modalBtns {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.modalBtns button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.modalBtns button:first-child {
+    background: #2563eb;
+    color: white;
+}
+
+.modalBtns button:first-child:hover {
+    background: #1d4ed8;
+}
+
+.modalBtns button:last-child {
+    background: #e5e7eb;
+}
+
+/* GRID FORM: Organización de campos en el modal */
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+/* MENSAJE FLOTANTE: Notificaciones de éxito o error */
+.mensaje {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #2563eb;
+    color: white;
+    padding: 15px 20px;
+    border-radius: 10px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    font-weight: 600;
+    z-index: 2000;
+    animation: fadeIn 0.3s ease;
+}
+
+.mensaje.error {
+    background: #ef4444;
+}

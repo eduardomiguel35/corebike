@@ -1,0 +1,174 @@
+/* RESET Y CUERPO: Configuración base de la página */
+body {
+    background-color: #f5f5f5;
+    font-family: Arial, sans-serif;
+    margin: 0;
+}
+
+/* CONTENEDOR: Espaciado y ancho máximo de la sección */
+.solicitud-container {
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+/* ENCABEZADO: Títulos y botón de cierre */
+.solicitud-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.solicitud-header h1 {
+    font-size: 26px;
+    margin-bottom: 5px;
+}
+
+.solicitud-header p {
+    color: #666;
+}
+
+.cerrar-btn {
+    background: none;
+    border: none;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+/* CARD: Diseño de la tarjeta de solicitud y efectos */
+.solicitud-card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #e0e0e0;
+    transition: 0.2s;
+}
+
+.solicitud-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+/* INFORMACIÓN: Estilos para los textos dentro de la card */
+.info {
+    max-width: 70%;
+}
+
+.info h2 {
+    margin-bottom: 5px;
+}
+
+.propietario {
+    color: #555;
+    margin-bottom: 10px;
+}
+
+.detalle {
+    color: #777;
+    margin-bottom: 4px;
+}
+
+.fecha {
+    margin-top: 8px;
+    font-size: 14px;
+    color: #999;
+}
+
+/* ACCIONES: Contenedor de botones de gestión */
+.acciones {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* BOTONES: Estilos para aprobar, rechazar y ver documento */
+.btn-black {
+    background: black;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-black:hover {
+    opacity: 0.8;
+}
+
+.btn-red {
+    background: #ff4d4d;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-red:hover {
+    opacity: 0.8;
+}
+
+.btn-gray {
+    background: #f0f0f0;
+    color: #333;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-gray:hover {
+    background: #e5e5e5;
+}
+
+/* MODAL: Fondo y ventana emergente de confirmación */
+.modal-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-box {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    width: 360px;
+    border: 1px solid #e0e0e0;
+}
+
+.modal-box h3 {
+    margin-bottom: 10px;
+}
+
+.modal-box p {
+    color: #666;
+    margin-bottom: 20px;
+}
+
+/* ELEMENTOS DEL MODAL: Botones e inputs de texto */
+.modal-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.modal-input {
+    width: 100%;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+    margin-bottom: 15px;
+}

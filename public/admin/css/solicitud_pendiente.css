@@ -1,0 +1,116 @@
+/* RESET: Limpieza de márgenes y configuración de modelo de caja */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* CUERPO: Fondo general y espaciado de la página */
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background-color: #e2e8f0;
+    padding: 40px 20px;
+}
+
+/* CONTENEDOR: Limitación de ancho máximo y centrado */
+.container {
+    max-width: 900px;
+    margin: auto;
+}
+
+/* STATUS CARD: Tarjeta principal de estado con borde destacado */
+.status-card {
+    background-color: #ffffff;
+    border-radius: 14px;
+    padding: 30px;
+    text-align: center;
+    border: 2px solid #facc15;
+    margin-bottom: 30px;
+}
+
+.status-card h1 {
+    font-size: 1.8rem;
+    margin-bottom: 10px;
+}
+
+.status-card p {
+    color: #64748b;
+    margin-bottom: 15px;
+}
+
+/* BADGE: Etiqueta de estado con colores de alerta/atención */
+.badge {
+    background-color: #fef3c7;
+    color: #b45309;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* INFO CARD: Contenedor para detalles técnicos y del cliente */
+.info-card {
+    background-color: #ffffff;
+    border-radius: 14px;
+    padding: 30px;
+    margin-bottom: 30px;
+}
+
+.info-card h2 {
+    margin-bottom: 25px;
+    color: #1e293b;
+}
+
+/* GRID: Distribución de la información en dos columnas */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+/* BOX: Estilo de cada celda de información */
+.box {
+    background-color: #f8fafc;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+.box.full {
+    grid-column: span 2;
+}
+
+.box label {
+    font-size: 0.75rem;
+    color: #64748b;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.box p {
+    font-weight: 600;
+    color: #1e293b;
+}
+
+/* FOOTER: Sección inferior con botón de acción */
+.footer-card {
+    background-color: #ffffff;
+    padding: 25px;
+    border-radius: 14px;
+    text-align: center;
+}
+
+/* BOTÓN: Estilo de enlace principal con transición de color */
+.btn {
+    display: inline-block;
+    background-color: #2563eb;
+    color: white;
+    padding: 12px 30px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.btn:hover {
+    background-color: #1e40af;
+}

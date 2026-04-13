@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>CoreBike - Dashboard</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>CoreBike</h2>
+                <span>Panel de Tienda</span>
+            </div>
+            <nav>
+                <ul>
+                    <li class="active"><a href="dashboard.html">Dashboard</a></li>
+                    <li><a href="servicios.html">Gestión de Servicios</a></li>
+                    <li> <a href="horarios.html">Horarios</a></li>
+                    <li><a href="eventos.html">Gestión de Eventos</a></li>
+                    <li><a href="resenas.html">Reseñas</a></li>
+                    <li><a href="analisis.html">Análisis de Datos</a></li>
+                    <li><a href="perfil.html">Perfil y Configuración</a></li>
+                </ul>
+            </nav>
+            <div class="store-info">
+                <p class="small">Tienda actual</p>
+                <strong id="storeName">Cargando...</strong>
+            </div>
+            <button id="logoutBtn" class="logout">
+                Cerrar Sesión
+            </button>
+        </aside>
+        <main class="main">
+            <h1>Dashboard</h1>
+            <p class="subtitle">Resumen general de la actividad de tu tienda</p>
+            <div class="cards">
+                <div class="card">
+                    <h2>0</h2>
+                    <p>Servicios Activos</p>
+                </div>
+                <div class="card">
+                    <h2>0</h2>
+                    <p>Servicios Finalizados</p>
+                </div>
+                <div class="card">
+                    <h2>0</h2>
+                    <p>Eventos Creados</p>
+                </div>
+                <div class="card">
+                    <h2>0</h2>
+                    <p>Registrados a Eventos</p>
+                </div>
+            </div>
+            <div class="recent">
+                <h3>Servicios Recientes</h3>
+                <div id="recentList">
+                    </div>
+            </div>
+        </main>
+    </div>
+    <script type="module">
+        //Se obtienen los módulos necesarios para la base de datos y la sesión de usuario.
+        import { auth, db } from "./java/auth.js";
+        import {
+            collection,
+            query,
+            where,
+            getDocs,
+            doc,
+            getDoc
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        //Almacena el ID único de la tienda logueada.
+        let tiendaId = null;
+        //Vigila si hay un usuario activo. Si lo hay,carga los datos de la tienda y el dashboard.
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            tiendaId = user.uid;
+            cargarTienda();
+            cargarDashboard();
+        });
+        //Obtiene el nombre de la tienda desde Firestore para mostrarlo en la interfaz
+        async function cargarTienda() {
+            const ref = doc(db, "tiendas", tiendaId);
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+                document.getElementById("storeName").textContent = snap.data().nombre;
+            }
+        }
+        //Realiza múltiples consultas a Firestore para obtener:
+        async function cargarDashboard() {
+            //Procesamiento de Ordenes 
+            const ordenesSnap = await getDocs(
+                query(collection(db, "ordenes_servicios"),
+                    where("id_tienda", "==", tiendaId))
+            );
+            let activos = 0;
+            let finalizados = 0;
+            let recientes = [];
+            ordenesSnap.forEach((docu) => {
+                const s = docu.data();
+                //Contar servicios en curso
+                if (s.estado === "pendiente_de_recepcion" || s.estado === "en_reparacion") {
+                    activos++;
+                }
+                //Contar servicios terminados
+                if (s.estado === "finalizado" || s.estado === "archivado") {
+                    finalizados++;
+                }
+                recientes.push(s);
+            });
+            //Procesamiento de Eventos Creados
+            const eventosSnap = await getDocs(
+                query(collection(db, "eventos"),
+                    where("id_tienda", "==", tiendaId))
+            );
+
+            let totalEventos = eventosSnap.size;
+            //Registros a eventos
+            const registrosSnap = await getDocs(
+                query(collection(db, "registros_eventos"),
+                    where("id_tienda", "==", tiendaId))
+            );
+            let totalRegistros = 0;
+            const idsUnicos = new Set();
+            registrosSnap.forEach((docu) => {
+                if (!idsUnicos.has(docu.id)) {
+                    idsUnicos.add(docu.id);
+                    totalRegistros++;
+                }
+            });
+            // --- GENERACIÓN DE LISTA DE SERVICIOS RECIENTES ---
+            let recientesHTML = "";
+            // Tomamos los últimos 5 registros
+            recientes.slice(0, 5).forEach((s) => {
+                let estadoTexto = "";
+                let clase = "";
+                if (s.estado === "en_reparacion") {
+                    estadoTexto = "En Progreso";
+                    clase = "blue";
+                } else if (s.estado === "pendiente_de_recepcion") {
+                    estadoTexto = "Pendiente";
+                    clase = "yellow";
+                } else if (s.estado === "finalizado" || s.estado === "archivado") {
+                    estadoTexto = "Completado";
+                    clase = "green";
+                }
+                recientesHTML += `
+                    <div class="service">
+                        <div>
+                            <strong>${s.nombre_cliente || "Cliente"}</strong>
+                            <p>${s.detalles_acordados || "Servicio"}</p>
+                        </div>
+                        <span class="status ${clase}">${estadoTexto}</span>
+                    </div>
+                `;
+            });
+            //Actualizar la interfaz con los datos obtenidos
+            const cardsH2 = document.querySelectorAll(".card h2");
+            cardsH2[0].textContent = activos;
+            cardsH2[1].textContent = finalizados;
+            cardsH2[2].textContent = totalEventos;
+            cardsH2[3].textContent = totalRegistros;
+            document.querySelector(".recent").innerHTML = `
+                <h3>Servicios Recientes</h3>
+                ${recientesHTML || "<p>No hay servicios aún</p>"}
+            `;
+        }
+        //Ejecuta la salida de Firebase y redirige a la pantalla de login.
+        document.getElementById("logoutBtn").onclick = () => {
+            signOut(auth).then(() => {
+                window.location.href = "login.html";
+            });
+        };
+    </script>
+</body>
+</html>

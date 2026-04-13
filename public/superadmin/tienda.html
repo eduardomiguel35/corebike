@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>COREBIKE - Tiendas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/tienda.css">
+</head>
+<body class="dashboard-body">
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h2>COREBIKE</h2>
+            <p>Admin Panel</p>
+        </div>
+        <ul class="menu">
+            <li><a href="dashboard.html">Menu Principal</a></li>
+            <li class="active"><a href="tienda.html">Tiendas</a></li>
+            <li><a href="clientes.html">Clientes</a></li>
+        </ul>
+        <a href="login.html" class="logout" id="logoutBtn">Cerrar sesión</a>
+    </nav>
+    <main class="main-content">
+        <header class="main-header">
+            <h1>Gestión de Tiendas</h1>
+            <p>Administra todas las tiendas registradas en la plataforma</p>
+        </header>
+        <section class="metrics-grid">
+            <div class="metric-card">
+                <span>Total de Tiendas</span>
+                <p id="totalTiendas">0</p>
+            </div>
+            <div class="metric-card">
+                <span>Tiendas Activas</span>
+                <p id="tiendasActivas">0</p>
+            </div>
+            <div class="metric-card">
+                <span>Solicitudes Pendientes</span>
+                <p id="solicitudesMetric">0</p>
+            </div>
+        </section>
+        <section class="search-section">
+            <input type="text" id="buscador" placeholder="Buscar tienda...">
+            <button class="btn-black" onclick="buscarTienda()">Buscar</button>
+            <button class="btn-black" id="btnPendientes">
+                Solicitudes Pendientes (<span id="contadorPendientes">0</span>)
+            </button>
+        </section>
+        <section class="tiendas-grid" id="tiendasGrid"></section>
+    </main>
+    <script type="module">
+        import { auth, db } from "./java/auth.js";
+        import {
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import {
+            collection,
+            onSnapshot,
+            query,
+            where,
+            doc,
+            updateDoc,
+            getDoc
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        // Verifica que el administrador esté autenticado
+        onAuthStateChanged(auth,(user)=>{
+            if(!user) window.location.href="login.html";
+        });
+        // Finaliza sesión y redirige al login
+        document.getElementById("logoutBtn").addEventListener("click",()=>{
+            signOut(auth).then(()=>{
+                window.location.href="login.html";
+            });
+        });
+        // Acceso a la página de solicitudes pendientes
+        document.getElementById("btnPendientes").addEventListener("click",()=>{
+            window.location.href="solicitud.html";
+        });
+        // Obtiene y renderiza todas las tiendas en tiempo real
+        const grid=document.getElementById("tiendasGrid");
+        onSnapshot(collection(db,"tiendas"),(snapshot)=>{
+            grid.innerHTML="";
+            let activas=0;
+            document.getElementById("totalTiendas").textContent=snapshot.size;
+            snapshot.forEach((documento)=>{
+                const data=documento.data();
+                const id=documento.id;
+                const estado=data.estado ? data.estado.toLowerCase() : "pendiente";
+                if(estado==="activa") activas++;
+                // Generación dinámica de la tarjeta de la tienda
+                const card=document.createElement("div");
+                card.classList.add("tienda-card");
+                card.innerHTML=`
+                    <h3>${data.nombre || "Sin nombre"}</h3>
+                    <p class="owner">${data.propietario || "Sin propietario"}</p>
+                    <span class="status ${estado==="activa" ? "active" : estado==="suspendida" ? "suspended" : "pending"}">
+                        ${estado}
+                    </span>
+                    <div class="info">
+                        <p>Clientes: <strong>${data.clientes || 0}</strong></p>
+                        <p>Eventos: <strong id="eventos-${id}">0</strong></p>
+                        <p>Calificación: ⭐ <strong id="calificacion-${id}">0</strong></p>
+                    </div>
+                    <button class="btn-black full" onclick="verInfo('${id}')">Ver información</button>
+                    <button class="btn-danger full" onclick="suspender('${id}')">
+                        ${estado==="suspendida" ? "Reactivar" : "Suspender"}
+                    </button>
+                `;
+                grid.appendChild(card);
+                // Consulta en tiempo real de eventos por tienda
+                const eventosQuery=query(collection(db,"eventos"),where("id_tienda","==",id));
+                onSnapshot(eventosQuery,(eventosSnap)=>{
+                    const spanEventos=document.getElementById("eventos-"+id);
+                    if(spanEventos) spanEventos.textContent=eventosSnap.size;
+                });
+                // Calcula el promedio de reseñas real
+                const resenasQuery=query(collection(db,"resenas"),where("id_tienda","==",id));
+                onSnapshot(resenasQuery,(resenasSnap)=>{
+                    let suma=0;
+                    let total=0;
+                    resenasSnap.forEach(doc=>{
+                        const r=doc.data();
+                        if(r.calificacion){ suma+=r.calificacion; total++; }
+                    });
+                    const promedio = total ? (suma/total).toFixed(1) : 0;
+                    const spanCalificacion=document.getElementById("calificacion-"+id);
+                    if(spanCalificacion) spanCalificacion.textContent=promedio;
+                });
+            });
+            document.getElementById("tiendasActivas").textContent=activas;
+        });
+        // Monitorea el contador de pendientes
+        const qSolicitudes=query(collection(db,"solicitud_tienda"),where("estado","==","pendiente"));
+        onSnapshot(qSolicitudes,(snapshot)=>{
+            const pendientes=snapshot.size;
+            document.getElementById("solicitudesMetric").textContent=pendientes;
+            document.getElementById("contadorPendientes").textContent=pendientes;
+        });
+        // Alterna entre suspendida y activa
+        window.suspender=async function(id){
+            const ref=doc(db,"tiendas",id);
+            const snap=await getDoc(ref);
+            if(!snap.exists()) return;
+            const data=snap.data();
+            const estadoActual = data.estado ? data.estado.toLowerCase() : "pendiente";
+            const nuevoEstado = estadoActual === "suspendida" ? "activa" : "suspendida";
+            await updateDoc(ref,{ estado:nuevoEstado });
+        };
+        // Crea un modal dinámico con información completa de la tienda
+        window.verInfo = async function(id){
+            const ref = doc(db,"tiendas",id);
+            const snap = await getDoc(ref);
+            if(!snap.exists()) return;
+            const data = snap.data();
+            const overlay = document.createElement("div");
+            overlay.classList.add("modal-overlay");
+            overlay.innerHTML = `
+                <div class="modal-card">
+                    <div class="modal-header">
+                        <h3>Información de la tienda</h3>
+                        <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">✖</button>
+                    </div>
+                    <div class="modal-info">
+                        <p><strong>Nombre:</strong> ${data.nombre || "N/A"}</p>
+                        <p><strong>Propietario:</strong> ${data.propietario || "N/A"}</p>
+                        <p><strong>Estado:</strong> ${data.estado || "N/A"}</p>
+                        <p><strong>Clientes:</strong> ${data.clientes || 0}</p>
+                        <p><strong>Calificación:</strong> ⭐ ${data.calificacion || 0}</p>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-black" onclick="this.closest('.modal-overlay').remove()">Cerrar</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        };
+        // Buscador de tiendas por nombre en el cliente
+        window.buscarTienda=function(){
+            const input=document.getElementById("buscador").value.toLowerCase();
+            const tiendas=document.querySelectorAll(".tienda-card");
+            tiendas.forEach(tienda=>{
+                const nombre=tienda.querySelector("h3").textContent.toLowerCase();
+                tienda.style.display= nombre.includes(input) ? "block" : "none";
+            });
+        };
+    </script>
+</body>
+</html>

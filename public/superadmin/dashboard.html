@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COREBIKE - Dashboard</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="dashboard-body">
+    // Menú lateral con acceso a tiendas y clientes
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h2>COREBIKE</h2>
+            <p>Admin Panel</p>
+        </div>
+        <ul class="menu">
+            <li class="active"><a href="dashboard.html">Menu Principal</a></li>
+            <li><a href="tienda.html">Tiendas</a></li>
+            <li><a href="clientes.html">Clientes</a></li>
+        </ul>
+        <a href="login.html" class="logout" id="logoutBtn">Cerrar sesión</a>
+    </nav>
+    <main class="main-content">
+        <header class="main-header">
+            <h1>Menu Principal</h1>
+            <p>Resumen general</p>
+        </header>
+        //Resumen global de la plataforma
+        <section class="metrics-grid">
+            <div class="metric-card">
+                <span>Total de Tiendas</span>
+                <p id="totalTiendas">0</p>
+            </div>
+            <div class="metric-card">
+                <span>Tiendas Activas</span>
+                <p id="tiendasActivas">0</p>
+            </div>
+            <div class="metric-card">
+                <span>Total de Clientes Ciclistas</span>
+                <p id="totalClientes">0</p>
+            </div>
+            <div class="metric-card">
+                <span>Total de Eventos</span>
+                <p id="totalEventos">0</p>
+            </div>
+        </section>
+        //Visualización de uso y eventos
+        <section class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">Uso General De la Plataforma Web</div>
+                <canvas id="lineChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Eventos por Tienda</div>
+                <canvas id="barChart"></canvas>
+            </div>
+        </section>
+    </main>
+    <script type="module">
+        import { auth, db } from "./java/auth.js";
+        import {
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import {
+            collection,
+            onSnapshot,
+            query,
+            where
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        // Control de acceso al dashboard
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+            }
+        });
+        // Limpia datos locales y redirige
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            signOut(auth).then(() => {
+                localStorage.removeItem("userRole");
+                window.location.href = "login.html";
+            });
+        });
+        // Gráfica de línea para el uso mensual
+        const lineChart = new Chart(document.getElementById("lineChart"), {
+            type: "line",
+            data: {
+                labels: ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"],
+                datasets: [{
+                    label: "Uso de COREBIKE (%)",
+                    data: new Array(12).fill(0),
+                    borderColor: "#000",
+                    backgroundColor: "rgba(0,0,0,0.1)",
+                    tension: 0.4
+                }]
+            },
+            options: {
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 100,
+                        ticks: {
+                            stepSize: 10,
+                            callback: function(value) { return value + "%"; }
+                        }
+                    }
+                }
+            }
+        });
+        //Gráfica de barras para eventos por tienda
+        const barChart = new Chart(document.getElementById("barChart"), {
+            type: "bar",
+            data: {
+                labels: [],
+                datasets: [{
+                    label: "Eventos por Tienda",
+                    data: [],
+                    backgroundColor: "#000"
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+        //Conteo de tiendas y validación de estado activo
+        let mapaTiendas = {};
+        onSnapshot(collection(db, "tiendas"), (snapshot) => {
+            document.getElementById("totalTiendas").textContent = snapshot.size;
+            let activas = 0;
+            mapaTiendas = {};
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                mapaTiendas[doc.id] = data.nombre || "Sin nombre";
+                if (data.estado && data.estado.toString().trim().toLowerCase() === "activa") {
+                    activas++;
+                }
+            });
+            document.getElementById("tiendasActivas").textContent = activas;
+        });
+        //Conteo de usuarios con rol cliente
+        const clientesQuery = query(
+            collection(db, "usuarios"),
+            where("rol", "==", "cliente")
+        );
+        onSnapshot(clientesQuery, (snapshot) => {
+            document.getElementById("totalClientes").textContent = snapshot.size;
+        });
+        // Conteo general de la colección eventos
+        onSnapshot(collection(db, "eventos"), (snapshot) => {
+            document.getElementById("totalEventos").textContent = snapshot.size;
+        });
+        //Procesa actividad por mes
+        onSnapshot(collection(db, "uso_plataforma"), (snapshot) => {
+            const usoPorMes = new Array(12).fill(0);
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                if (data.fecha) {
+                    const fecha = data.fecha.toDate();
+                    const mes = fecha.getMonth();
+                    usoPorMes[mes]++;
+                }
+            });
+            lineChart.data.datasets[0].data = usoPorMes;
+            lineChart.update();
+        });
+        //Agrupa eventos según el ID de la tienda
+        onSnapshot(collection(db, "eventos"), (snapshot) => {
+            const contadorTienda = {};
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                const tiendaID = data.id_tienda;
+                if (!tiendaID) return;
+                if (!contadorTienda[tiendaID]) {
+                    contadorTienda[tiendaID] = 0;
+                }
+                contadorTienda[tiendaID]++;
+            });
+            const nombresTiendas = [];
+            const valoresTiendas = [];
+            for (let id in contadorTienda) {
+                nombresTiendas.push(mapaTiendas[id] || "Tienda");
+                valoresTiendas.push(contadorTienda[id]);
+            }
+            barChart.data.labels = nombresTiendas;
+            barChart.data.datasets[0].data = valoresTiendas;
+            barChart.update();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CoreBike - Análisis de Datos</title>
+    <link rel="stylesheet" href="css/analisis.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>CoreBike</h2>
+                <p>Panel de Tienda</p>
+            </div>
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="servicios.html">Gestión de Servicios</a></li>
+                <li><a href="horarios.html">Horarios</a></li>
+                <li><a href="eventos.html">Gestión de Eventos</a></li>
+                <li><a href="resenas.html">Reseñas</a></li>
+                <li class="active"><a href="analisis.html">Análisis de Datos</a></li>
+                <li><a href="perfil.html">Perfil y Configuración</a></li>
+            </ul>
+            <div class="store-info">
+                <p class="small">Tienda actual</p>
+                <strong id="storeName">Cargando...</strong>
+            </div>
+            <button id="logoutBtn" class="logout">Cerrar Sesión</button>
+        </aside>
+        <main class="contenido">
+            <div class="header">
+                <h1>Análisis de Datos</h1>
+                <p>Métricas y rendimiento de tu tienda</p>
+            </div>
+            <div class="metrics">
+                <div class="card">
+                    <div class="icon green">🔧</div>
+                    <h2 id="serviciosMes">0</h2>
+                    <p>Servicios este Mes</p>
+                </div>
+                <div class="card">
+                    <div class="icon red">❌</div>
+                    <h2 id="cancelacionesMes">0</h2>
+                    <p>Cancelaciones este Mes</p>
+                </div>
+                <div class="card">
+                    <div class="icon yellow">⭐</div>
+                    <h2 id="calificacionProm">0</h2>
+                    <p>Calificación Promedio</p>
+                </div>
+            </div>
+            <div class="charts">
+                <div class="chartCard">
+                    <h3>Servicios por Mes</h3>
+                    <canvas id="lineChart"></canvas>
+                </div>
+                <div class="chartCard">
+                    <h3>Servicios Finalizados vs Rechazados</h3>
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script type="module">
+        //Traemos las herramientas necesarias para autenticación y base de datos
+        import { auth, db } from "./java/auth.js";
+        import {
+            collection,
+            query,
+            where,
+            getDocs,
+            doc,
+            getDoc
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        //Variables que mantienen el ID de la tienda y las instancias de los gráficos para poder actualizarlos.
+        let tiendaId = null;
+        let lineChart;
+        let barChart;
+
+        //Verifica si el usuario está logueado. Si no, lo expulsa al login
+        //Si está logueado, guarda su ID y dispara la carga de toda la información
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            tiendaId = user.uid;
+            cargarTienda();
+            cargarMetricas();
+            cargarGraficas();
+        });
+
+        //Busca en la colección "tiendas" el documento que coincide con el ID del usuario para mostrar el nombre en el sidebar
+        async function cargarTienda() {
+            const ref = doc(db, "tiendas", tiendaId);
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+                document.getElementById("storeName").textContent = snap.data().nombre;
+            }
+        }
+
+
+
+        //Consulta las órdenes y reseñas 
+        async function cargarMetricas() {
+            // Cálculo de servicios realizados en el mes en curso
+            const ordenesSnap = await getDocs(
+                query(collection(db, "ordenes_servicios"),
+                    where("id_tienda", "==", tiendaId))
+            );
+            let serviciosMes = 0;
+            const hoy = new Date();
+            const mesActual = hoy.getMonth();
+            const añoActual = hoy.getFullYear();
+            ordenesSnap.forEach((doc) => {
+                const s = doc.data();
+                let fecha = null;
+                if (s.fecha_creacion_orden) {
+                    try {
+                        fecha = s.fecha_creacion_orden.toDate();
+                    } catch (e) { }
+                }
+                if (fecha && fecha.getMonth() === mesActual && fecha.getFullYear() === añoActual) {
+                    if (s.estado === "finalizado" || s.estado === "archivado") {
+                        serviciosMes++;
+                    }
+                }
+            });
+            // Cálculo de cancelaciones totales basadas en propuestas rechazadas
+            const propuestasSnap = await getDocs(
+                query(collection(db, "propuestas_servicio"),
+                    where("id_tienda", "==", tiendaId))
+            );
+            let cancelaciones = 0;
+            propuestasSnap.forEach((doc) => {
+                const s = doc.data();
+                if (s.estado === "rechazado") {
+                    cancelaciones++;
+                }
+            });
+            // Cálculo del promedio de calificación de la tienda
+            const resenasSnap = await getDocs(
+                query(collection(db, "resenas"),
+                    where("id_tienda", "==", tiendaId))
+            );
+            let suma = 0;
+            let total = 0;
+            resenasSnap.forEach((doc) => {
+                const r = doc.data();
+                if (r.calificacion) {
+                    suma += r.calificacion;
+                    total++;
+                }
+            });
+            const promedio = total ? (suma / total).toFixed(1) : 0;
+            // Actualización de los elementos en el HTML
+            document.getElementById("serviciosMes").innerText = serviciosMes;
+            document.getElementById("cancelacionesMes").innerText = cancelaciones;
+            document.getElementById("calificacionProm").innerText = promedio;
+        }
+        //Obtiene los datos históricos de órdenes y propuestas para llenar los 12 meses.
+        async function cargarGraficas() {
+            let meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+            let serviciosPorMes = new Array(12).fill(0);
+            let finalizadosPorMes = new Array(12).fill(0);
+            let rechazadosPorMes = new Array(12).fill(0);
+            // Procesamiento de Órdenes para Gráfica de Líneas y Barras (Finalizados)
+            const ordenesSnap = await getDocs(
+                query(collection(db, "ordenes_servicios"),
+                    where("id_tienda", "==", tiendaId))
+            );
+            ordenesSnap.forEach((doc) => {
+                const s = doc.data();
+                let mes = null;
+                if (s.fecha_creacion_orden) {
+                    try {
+                        mes = s.fecha_creacion_orden.toDate().getMonth();
+                    } catch (e) { }
+                }
+                if (mes !== null) {
+                    serviciosPorMes[mes]++;
+                    if (s.estado === "finalizado" || s.estado === "archivado") {
+                        finalizadosPorMes[mes]++;
+                    }
+                }
+            });
+            //Gráfica de Barras (Rechazados)
+            const propuestasSnap = await getDocs(
+                query(collection(db, "propuestas_servicio"),
+                    where("id_tienda", "==", tiendaId))
+            );
+            propuestasSnap.forEach((doc) => {
+                const s = doc.data();
+                if (s.estado === "rechazado") {
+                    let mes = null;
+                    if (s.fecha_creacion) {
+                        try {
+                            mes = s.fecha_creacion.toDate().getMonth();
+                        } catch (e) { }
+                    }
+                    if (mes !== null) {
+                        rechazadosPorMes[mes]++;
+                    }
+                }
+            });
+            //Gráfica de Línea
+            if (lineChart) lineChart.destroy();
+            lineChart = new Chart(document.getElementById("lineChart"), {
+                type: "line",
+                data: {
+                    labels: meses,
+                    datasets: [{
+                        label: "Servicios",
+                        data: serviciosPorMes,
+                        borderColor: "#3b82f6",
+                        backgroundColor: "rgba(59,130,246,0.1)",
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: { responsive: true }
+            });
+            //Gráfica de Barras
+            if (barChart) barChart.destroy();
+            barChart = new Chart(document.getElementById("barChart"), {
+                type: "bar",
+                data: {
+                    labels: meses,
+                    datasets: [
+                        { label: "Finalizados", data: finalizadosPorMes, backgroundColor: "#10b981" },
+                        { label: "Rechazados", data: rechazadosPorMes, backgroundColor: "#ef4444" }
+                    ]
+                },
+                options: { responsive: true }
+            });
+        }
+        //Boton para regresas al login
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            signOut(auth).then(() => {
+                window.location.href = "login.html";
+            });
+        });
+
+    </script>
+</body>
+
+</html>

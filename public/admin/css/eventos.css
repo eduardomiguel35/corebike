@@ -1,0 +1,346 @@
+/* RESET: Configuración de caja y fuentes base */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f6f8fc;
+    color: #1f2937;
+}
+
+/* LAYOUT: Estructura principal de la aplicación */
+.layout {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* SIDEBAR: Panel lateral de navegación fija */
+.sidebar {
+    width: 230px;
+    min-width: 230px;
+    max-width: 230px;
+    flex-shrink: 0;
+    background: white;
+    border-right: 1px solid #e5e7eb;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+}
+
+.logo h2 {
+    font-size: 20px;
+}
+
+.logo p {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 35px;
+}
+
+/* MENÚ: Estilos de lista y estados de navegación */
+.sidebar ul {
+    list-style: none;
+}
+
+.sidebar li {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: .2s;
+}
+
+.sidebar li:hover {
+    background: #f1f5ff;
+}
+
+.sidebar li.active {
+    background: #e8f0ff;
+    color: #2563eb;
+    font-weight: 600;
+}
+
+.sidebar a {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+/* CONTENIDO: Área de trabajo principal */
+.contenido {
+    flex: 1;
+    padding: 30px;
+    min-width: 0;
+}
+
+/* ENCABEZADO: Título de sección y botón de acción */
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.top h1 {
+    font-size: 24px;
+}
+
+.top p {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.btnCrear {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: .2s;
+}
+
+.btnCrear:hover {
+    background: #1d4ed8;
+}
+
+/* FORMULARIO: Contenedor de ancho completo para eventos */
+.formEvento {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    width: 100%; 
+}
+
+/* GRID: Sistema responsivo para campos del formulario */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    width: 100%;
+}
+
+.grid > div {
+    display: flex;
+    flex-direction: column;
+}
+
+.grid input,
+.grid select {
+    padding: 11px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    font-size: 14px;
+    width: 100%;
+}
+
+textarea {
+    margin-top: 12px;
+    width: 100%;
+    height: 90px;
+    padding: 11px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    resize: none;
+}
+
+/* BOTONES DEL FORMULARIO: Acciones de guardar y cancelar */
+.formBtns {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+}
+
+.formBtns button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.formBtns button:first-child {
+    background: #2563eb;
+    color: white;
+}
+
+.formBtns button:last-child {
+    background: #e5e7eb;
+}
+
+/* GRID DE EVENTOS: Visualización de tarjetas de eventos */
+.eventos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+    align-items: stretch;
+}
+
+/* CARD: Diseño de cada tarjeta de evento */
+.card {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.card img {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+}
+
+/* INFO: Textos y descripción dentro de la tarjeta */
+.info {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.info h3 {
+    margin: 5px 0 10px;
+    font-size: 16px;
+}
+
+.info p {
+    margin: 3px 0;
+    font-size: 13px;
+    color: #4b5563;
+}
+
+.desc {
+    font-size: 12px;
+    margin-top: 8px;
+    line-height: 1.3;
+    color: #6b7280;
+}
+
+/* ACCIONES: Botones de ver, editar y borrar */
+.acciones {
+    margin-top: auto;
+    display: flex;
+    gap: 6px;
+    padding-top: 10px;
+}
+
+.ver {
+    background: #e8f0ff;
+    color: #2563eb;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.edit {
+    background: #f1f5f9;
+    border: none;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.delete {
+    background: #ffe5e5;
+    color: #ef4444;
+    border: none;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* MODAL: Ventana emergente para detalles o listas */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modalContent {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    width: 400px;
+    max-height: 80vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.usuarioCard {
+    background: #f9fafb;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #e5e7eb;
+}
+
+.modalContent button {
+    margin-top: 10px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+/* PIE DE SIDEBAR: Info de tienda y logout */
+.store-info {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.small {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.logout {
+    margin-top: 15px;
+    padding: 11px;
+    border: none;
+    background: #ef4444;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.logout:hover {
+    background: #dc2626;
+}
+
+/* UTILIDADES Y ERRORES */
+.oculto {
+    display: none;
+}
+
+.error {
+    color: #ef4444;
+    font-size: 12px;
+    margin-top: 5px;
+    display: none;
+}
+
+.input-error {
+    border: 1px solid #ef4444 !important;
+}

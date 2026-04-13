@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login CoreBike</title>
+    <link rel="stylesheet" href="css/login.css">
+</head>
+<body class="login-body">
+        <div class="header-login">
+        <h1 class="logo">COREBIKE</h1>
+        <p class="subtitle">Panel de Administración</p>
+    </div>
+    <div class="card">
+        <h2>Iniciar Sesión</h2>
+        <form id="loginForm">
+            <label for="email">Correo electrónico</label>
+            <input type="email" id="email" placeholder="admin@corebyte.com" required>
+            <label for="password">Contraseña</label>
+            <div class="password-wrapper">
+                <input type="password" id="password" placeholder="••••••••" required>
+                <span class="toggle-password" onclick="togglePassword()">👁</span>
+            </div>
+            <p id="errorMsg"></p>
+            <button type="submit" class="btn-black">Iniciar sesión</button>
+        </form>
+    </div>
+    <div class="footer-login">
+        <p>Super Administrador</p>
+    </div>
+    <script type="module">
+        import { iniciarSesion, db, auth } from "/superadmin/java/auth.js";
+        import { 
+            addDoc, 
+            collection, 
+            serverTimestamp 
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        const form = document.getElementById("loginForm");
+        const errorMsg = document.getElementById("errorMsg");
+        // Manejo del envío del formulario
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            errorMsg.textContent = "";
+            const email = document.getElementById("email").value;
+            const pass = document.getElementById("password").value;
+            try {
+                // Ejecuta la función de autenticación y obtiene el rol
+                const rol = await iniciarSesion(email, pass);
+                // Obtiene los datos del usuario autenticado
+                const user = auth.currentUser;
+                // Guarda la actividad de acceso en Firestore
+                await addDoc(collection(db, "uso_plataforma"), {
+                    id_tienda: user.uid,
+                    fecha: serverTimestamp()
+                });
+                // Envía al usuario al dashboard principal
+                window.location.href = "dashboard.html";
+            } catch (err) {
+                console.error("ERROR CAPTURADO:", err);
+                errorMsg.textContent = "Correo Electrónico o Contraseña Incorrectos";
+            }
+        });
+    </script>
+    <script>
+        // Alterna entre mostrar u ocultar el texto de la contraseña
+        function togglePassword() {
+            const passwordInput = document.getElementById("password");
+            const toggleIcon = document.querySelector(".toggle-password");
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                toggleIcon.textContent = "👁";
+            } else {
+                passwordInput.type = "password";
+                toggleIcon.textContent = "👁";
+            }
+        }
+    </script>
+</body>
+</html>

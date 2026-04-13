@@ -1,0 +1,89 @@
+/* RESET: Configuración de caja y márgenes iniciales */
+* { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0; 
+}
+
+/* CUERPO: Fondo de página y centrado del formulario */
+body {
+    background-color: #eef2f7; 
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+/* TARJETA: Contenedor blanco con sombra suave */
+.card {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    width: 100%;
+    max-width: 600px;
+}
+
+h2 { 
+    margin-bottom: 20px; 
+    color: #2d3748; 
+}
+
+/* GRUPOS: Espaciado entre campos del formulario */
+.form-group { 
+    margin-bottom: 15px; 
+}
+
+label { 
+    display: block; 
+    font-size: 0.85rem; 
+    font-weight: 600; 
+    color: #4a5568; 
+    margin-bottom: 5px; 
+}
+
+/* ENTRADAS: Estilo de los campos de texto y área de texto */
+input, textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    background-color: #f8fafc;
+}
+
+/* COLUMNAS: Sistema de filas flexibles */
+.row { 
+    display: flex; 
+    gap: 15px; 
+}
+
+.col { 
+    flex: 1; 
+}
+
+/* BOTÓN: Estilo de acción principal */
+.btn {
+    width: 100%;
+    padding: 12px;
+    background-color: #2b6cb0;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+/* ENLACES: Estilo para navegación secundaria */
+.link { 
+    text-align: center; 
+    margin-top: 15px; 
+    font-size: 0.9rem; 
+}
+
+.link a { 
+    color: #2b6cb0; 
+    text-decoration: none; 
+}

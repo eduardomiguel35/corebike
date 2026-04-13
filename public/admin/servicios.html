@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CoreBike - Gestión de Servicios</title>
+    <link rel="stylesheet" href="css/servicios.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>CoreBike</h2>
+            <span>Panel de Tienda</span>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li class="active"><a href="servicios.html">Gestión de Servicios</a></li>
+                <li><a href="horarios.html">Horarios</a></li>
+                <li><a href="eventos.html">Gestión de Eventos</a></li>
+                <li><a href="resenas.html">Reseñas</a></li>
+                <li><a href="analisis.html">Análisis de Datos</a></li>
+                <li><a href="perfil.html">Perfil y Configuración</a></li>
+            </ul>
+        </nav>
+        <div class="store-info">
+            <p class="small">Tienda actual</p>
+            <strong id="storeName">Cargando...</strong>
+        </div>
+        <button id="logoutBtn" class="logout">Cerrar Sesión</button>
+    </aside>
+    <main class="content">
+        <header class="header">
+            <h1>Gestión de Servicios</h1>
+            <p>Administra solicitudes y servicios activos</p>
+            <input id="buscadorCliente" class="search" placeholder="Buscar por cliente">
+        </header>
+        <div class="grid-servicios">
+            <div>
+                <h2>Solicitudes</h2>
+                <div id="listaSolicitudes" class="lista"></div>
+            </div>
+            <div>
+                <h2>Servicios Activos</h2>
+                <div id="listaActivos" class="lista"></div>
+            </div>
+            <div>
+                <h2>Servicios Rechazados</h2>
+                <div id="listaRechazados" class="lista"></div>
+            </div>
+            <div>
+                <h2>Servicios Finalizados</h2>
+                <div id="listaFinalizados" class="lista"></div>
+            </div>
+        </div>
+    </main>
+    <div id="mensaje" class="mensaje oculto"></div>
+    <div id="modalPropuesta" class="modal oculto">
+        <div class="modalContent">
+            <h2>Responder Solicitud</h2>
+            <div class="grid-2">
+                <div>
+                    <label>Fecha recepción</label>
+                    <input type="date" id="fechaRecepcion">
+                </div>
+                <div>
+                    <label>Hora recepción</label>
+                    <input type="time" id="horaRecepcion">
+                </div>
+                <div>
+                    <label>Fecha entrega</label>
+                    <input type="date" id="fechaEntrega">
+                </div>
+                <div>
+                    <label>Hora entrega</label>
+                    <input type="time" id="horaEntrega">
+                </div>
+            </div>
+            <label>Comentario</label>
+            <textarea id="comentario"></textarea>
+            <div class="modalBtns">
+                <button onclick="enviarPropuesta()">Enviar</button>
+                <button onclick="cerrarModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+    <script type="module">
+        // Se cargan los módulos y autenticación
+        import { auth, db } from "./java/auth.js";
+        import {
+            collection, 
+            query, 
+            where, 
+            onSnapshot, 
+            addDoc, 
+            doc, 
+            getDoc, 
+            updateDoc, 
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        // Almacenan la información de la sesión y solicitud actual
+        let tiendaId = null;
+        let solicitudActual = null;
+        let clienteActual = null;
+        // Verifica el estado del usuario. Si está autenticado, inicia la carga de datos.
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            tiendaId = user.uid;
+            cargarTienda();
+            cargarSolicitudes();
+            cargarActivos();
+            cargarRechazados();
+            cargarFinalizados();
+        });
+        // Recupera el nombre de la tienda
+        async function cargarTienda() {
+            const ref = doc(db, "tiendas", tiendaId);
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+                document.getElementById("storeName").textContent = snap.data().nombre;
+            }
+        }
+        // Muestra notificaciones temporales de éxito o error
+        function mostrarMensaje(texto, tipo = "ok") {
+            const div = document.getElementById("mensaje");
+            div.textContent = texto;
+            div.classList.remove("oculto");
+            if (tipo === "error") {
+                div.classList.add("error");
+            } else {
+                div.classList.remove("error");
+            }
+            setTimeout(() => {
+                div.classList.add("oculto");
+            }, 3000);
+        }
+        // Carga solicitudes de servicio pendientes en tiempo real
+        function cargarSolicitudes() {
+            const q = query(collection(db, "solicitudes_servicio"), where("id_tienda", "==", tiendaId));
+            onSnapshot(q, (snapshot) => {
+                const lista = document.getElementById("listaSolicitudes");
+                lista.innerHTML = "";
+                snapshot.forEach((docu) => {
+                    const s = docu.data();
+                    const id = docu.id;
+                    if (s.estado === "solicitado") {
+                        lista.innerHTML += `
+                            <div class="servicio">
+                                <h3>${s.nombre_cliente}</h3>
+                                <p>${s.tipo_servicio}</p>
+                                <p>${s.descripcion}</p>
+                                <p>${s.fecha_solicitada}</p>
+                                <button onclick="abrirPropuesta('${id}','${s.id_cliente}')">Responder</button>
+                            </div>
+                        `;
+                    }
+                });
+            });
+        }
+        // Carga servicios activos (recepción y reparación) en tiempo real
+        function cargarActivos() {
+            const q = query(collection(db, "ordenes_servicios"), where("id_tienda", "==", tiendaId));
+            onSnapshot(q, (snapshot) => {
+                const lista = document.getElementById("listaActivos");
+                lista.innerHTML = "";
+                snapshot.forEach((docu) => {
+                    const s = docu.data();
+                    const id = docu.id;
+                    if (s.estado === "pendiente_de_recepcion" || s.estado === "en_reparacion") {
+                        lista.innerHTML += `
+                            <div class="servicio active">
+                                <h3>${s.nombre_cliente || "Cliente"}</h3>
+                                <p>${s.detalles_acordados || ""}</p>
+                                <p><strong>Estado:</strong> ${s.estado}</p>
+                                ${s.estado === "pendiente_de_recepcion" ? `<button onclick="iniciarServicio('${id}')">▶️ Iniciar</button>` : ""}
+                                ${s.estado === "en_reparacion" ? `<button onclick="finalizarServicio('${id}')">✅ Finalizar</button>` : ""}
+                            </div>
+                        `;
+                    }
+                });
+            });
+        }
+        // Muestra las propuestas que fueron rechazadas por los clientes
+        function cargarRechazados() {
+            const q = query(collection(db, "propuestas_servicio"), where("id_tienda", "==", tiendaId));
+            onSnapshot(q, async (snapshot) => {
+                const lista = document.getElementById("listaRechazados");
+                lista.innerHTML = "";
+                for (const docu of snapshot.docs) {
+                    const s = docu.data();
+                    if (s.estado === "rechazado") {
+                        let nombreCliente = "Cliente";
+                        if (s.id_solicitud) {
+                            try {
+                                const solicitudRef = doc(db, "solicitudes_servicio", s.id_solicitud);
+                                const solicitudSnap = await getDoc(solicitudRef);
+                                if (solicitudSnap.exists()) {
+                                    nombreCliente = solicitudSnap.data().nombre_cliente || "Cliente";
+                                }
+                            } catch (e) { }
+                        }
+                        lista.innerHTML += `
+                            <div class="servicio rechazado">
+                                <h3>${nombreCliente}</h3>
+                                <p>Recepción: ${s.fecha_recepcion || ""}<br>Entrega: ${s.fecha_entrega || ""}</p>
+                                <p><strong>Estado:</strong> Rechazado ❌</p>
+                                <p>${s.comentario || ""}</p>
+                            </div>
+                        `;
+                    }
+                }
+            });
+        }
+        // Lista de servicios completados y archivados
+        function cargarFinalizados() {
+            const q = query(collection(db, "ordenes_servicios"), where("id_tienda", "==", tiendaId));
+            onSnapshot(q, (snapshot) => {
+                const lista = document.getElementById("listaFinalizados");
+                lista.innerHTML = "";
+                snapshot.forEach((docu) => {
+                    const s = docu.data();
+                    if (s.estado === "finalizado" || s.estado === "archivado") {
+                        lista.innerHTML += `
+                            <div class="servicio finalizado">
+                                <h3>${s.nombre_cliente || "Cliente"}</h3>
+                                <p>${s.detalles_acordados || ""}</p>
+                                <p style="color:green;"><strong>✔ Servicio finalizado con éxito</strong></p>
+                            </div>
+                        `;
+                    }
+                });
+            });
+        }
+        // Abre el modal para enviar una propuesta al cliente
+        window.abrirPropuesta = function (idSolicitud, idCliente) {
+            solicitudActual = idSolicitud;
+            clienteActual = idCliente;
+            document.getElementById("modalPropuesta").classList.remove("oculto");
+        };
+        // Cierra el modal de propuesta
+        window.cerrarModal = function () {
+            document.getElementById("modalPropuesta").classList.add("oculto");
+        };
+        // Registra la propuesta en Firebase y actualiza la solicitud
+        window.enviarPropuesta = async function () {
+            const fechaRecepcion = document.getElementById("fechaRecepcion").value;
+            const fechaEntrega = document.getElementById("fechaEntrega").value;
+            const horaRecepcion = document.getElementById("horaRecepcion").value;
+            const horaEntrega = document.getElementById("horaEntrega").value;
+            const comentario = document.getElementById("comentario").value.trim();
+            if (!fechaRecepcion || !fechaEntrega) {
+                mostrarMensaje("Completa las fechas", "error");
+                return;
+            }
+            if (!comentario) {
+                mostrarMensaje("Escribe un comentario", "error");
+                return;
+            }
+            try {
+                await addDoc(collection(db, "propuestas_servicio"), {
+                    id_solicitud:
+                    solicitudActual, 
+                    id_cliente: 
+                    clienteActual, 
+                    id_tienda: 
+                    tiendaId,
+                    fecha_recepcion: 
+                    fechaRecepcion, 
+                    hora_recepcion: 
+                    horaRecepcion,
+                    fecha_entrega: 
+                    fechaEntrega, 
+                    hora_entrega: 
+                    horaEntrega,
+                    comentario: 
+                    comentario, 
+                    estado: "pendiente", 
+                    fecha_creacion: 
+                    serverTimestamp()
+                });
+                await updateDoc(doc(db, "solicitudes_servicio", solicitudActual), { estado: "respondido" });
+                mostrarMensaje("Propuesta enviada correctamente");
+                cerrarModal();
+            } catch (error) {
+                mostrarMensaje("Error al enviar", "error");
+            }
+        };
+        // Cambia el estado del servicio a en reparación
+        window.iniciarServicio = async function (id) {
+            await updateDoc(doc(db, "ordenes_servicios", id), { estado: "en_reparacion" });
+        };
+        // Cambia el estado del servicio a finalizado
+        window.finalizarServicio = async function (id) {
+            await updateDoc(doc(db, "ordenes_servicios", id), { estado: "finalizado" });
+        };
+        // Cierra la sesión activa y redirige al login.
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            signOut(auth).then(() => {
+                window.location.href = "login.html";
+            });
+        });
+        // Buscador por cliente en todas las columnas
+        const inputBuscador = document.getElementById("buscadorCliente");
+        if (inputBuscador) {
+            inputBuscador.addEventListener("input", (e) => {
+                const texto = e.target.value.toLowerCase();
+                const contenedores = ["#listaSolicitudes", "#listaActivos", "#listaRechazados", "#listaFinalizados"];
+                contenedores.forEach(selector => {
+                    const items = document.querySelectorAll(`${selector} .servicio`);
+                    items.forEach(card => {
+                        const nombre = card.querySelector("h3").textContent.toLowerCase();
+                        card.style.display = nombre.includes(texto) ? "block" : "none";
+                    });
+                });
+            });
+        }
+    </script>
+</body>
+</html>

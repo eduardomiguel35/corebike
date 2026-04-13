@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CoreBike - Solicitud</title>
+    <link rel="stylesheet" href="css/solicitud.css">
+</head>
+<body>
+    <div class="card">
+        <h2> Solicitud de Registro</h2>
+        <div class="form-group">
+            <label>Nombre de la Tienda *</label>
+            <input type="text" id="tienda" maxlength="100">
+            <small id="errorTienda" class="error-message"></small>
+        </div>
+        <div class="form-group">
+            <label>Nombre del Administrador *</label>
+            <input type="text" id="admin" maxlength="100">
+            <small id="errorAdmin" class="error-message"></small>
+        </div>
+        <div class="row">
+            <div class="col">
+                <label>Correo *</label>
+                <input type="email" id="correo" maxlength="100">
+                <small style="color:#718096;">El correo debe contener @ y .com y estar disponible para la tienda.</small>
+                <small id="errorCorreo" class="error-message"></small>
+            </div>
+            <div class="col">
+                <label>Teléfono *</label>
+                <input type="text" id="telefono" maxlength="10">
+                <small id="errorTelefono" class="error-message"></small>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Dirección *</label>
+            <input type="text" id="direccion" maxlength="150">
+            <small id="errorDireccion" class="error-message"></small>
+        </div>
+        <div class="form-group">
+            <label>Documento de Validación *</label>
+            <input type="file" id="documento" accept=".pdf,.jpg,.png">
+        </div>
+        <div class="form-group">
+            <label>Comentarios Adicionales</label>
+            <textarea id="comentarios" rows="3" maxlength="400"></textarea>
+        </div>
+        <div class="form-group">
+            <label>Fecha de Solicitud</label>
+            <input type="text" id="fecha" readonly>
+        </div>
+        <button type="button" class="btn" id="btnEnviar">Enviar Solicitud de Registro</button>
+        <div id="solicitudMensaje" class="error-message"></div>
+        <div class="link"><a href="login.html">← Volver al inicio de sesión</a></div>
+    </div>
+    <script type="module">
+        // Importación de configuración 
+        import { db, storage } from "./java/auth.js";
+        import {
+            collection, 
+            addDoc, 
+            serverTimestamp, 
+            query, 
+            where, 
+            getDocs
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            ref, 
+            uploadBytes, 
+            getDownloadURL
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+        // Función personalizada para mostrar alertas en el contenedor de errores
+        window.alert = function (mensaje) {
+            const caja = document.getElementById("solicitudMensaje");
+            caja.style.display = "block";
+            caja.style.color = "red";
+            caja.innerText = mensaje;
+        }
+        const correo = document.getElementById("correo");
+        const telefono = document.getElementById("telefono");
+        const admin = document.getElementById("admin");
+        const tiendaInput = document.getElementById("tienda");
+        const fechaInput = document.getElementById("fecha");
+        const btnEnviar = document.getElementById("btnEnviar");
+        const mensaje = document.getElementById("solicitudMensaje");
+        const direccionInput = document.getElementById("direccion");
+        const documentoInput = document.getElementById("documento");
+        // Contenedores de mensajes de error
+        const errorTienda = document.getElementById("errorTienda");
+        const errorAdmin = document.getElementById("errorAdmin");
+        const errorCorreo = document.getElementById("errorCorreo");
+        const errorTelefono = document.getElementById("errorTelefono");
+        const errorDireccion = document.getElementById("errorDireccion");
+        // Funciones visuales para marcar y limpiar errores en los inputs
+        function marcarError(input, mensajeElemento, texto) {
+            input.style.border = "2px solid red";
+            mensajeElemento.innerText = texto;
+        }
+        function limpiarError(input, mensajeElemento) {
+            input.style.border = "";
+            mensajeElemento.innerText = "";
+        }
+        // Limpieza automática al escribir en los campos
+        tiendaInput.addEventListener("input", () => limpiarError(tiendaInput, errorTienda));
+        admin.addEventListener("input", () => limpiarError(admin, errorAdmin));
+        correo.addEventListener("input", () => limpiarError(correo, errorCorreo));
+        telefono.addEventListener("input", () => limpiarError(telefono, errorTelefono));
+        direccionInput.addEventListener("input", () => limpiarError(direccionInput, errorDireccion));
+        // Generación de fecha automática al cargar
+        const hoy = new Date();
+        const dia = String(hoy.getDate()).padStart(2, '0');
+        const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+        const anio = hoy.getFullYear();
+        const fechaHoy = `${dia}/${mes}/${anio}`;
+        fechaInput.value = fechaHoy;
+        // Validación de solo números para el teléfono
+        telefono.addEventListener("input", () => {
+            telefono.value = telefono.value.replace(/\D/g, '');
+            if (telefono.value.length > 10) {
+                telefono.value = telefono.value.slice(0, 10);
+            }
+        });
+        // Validación de solo letras para el nombre del administrador
+        admin.addEventListener("input", () => {
+            const limpio = admin.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, '');
+            if (admin.value !== limpio) {
+                mensaje.style.display = "block";
+                mensaje.innerText = "El nombre del administrador solo puede contener letras.";
+                admin.value = limpio;
+            }
+        });
+        // Consulta en Firestore para evitar registros duplicados
+        async function validarDuplicados(tienda, adminNombre, correoVal, telefonoVal, direccionVal) {
+            let existe = false;
+            limpiarError(tiendaInput, errorTienda);
+            limpiarError(admin, errorAdmin);
+            limpiarError(correo, errorCorreo);
+            limpiarError(telefono, errorTelefono);
+            limpiarError(direccionInput, errorDireccion);
+            if (!(await getDocs(query(collection(db, "solicitud_tienda"), where("nombre_tienda", "==", tienda)))).empty) {
+                marcarError(tiendaInput, errorTienda, "Este nombre de tienda ya está registrado.");
+                existe = true;
+            }
+            if (!(await getDocs(query(collection(db, "solicitud_tienda"), where("nombre_admin", "==", adminNombre)))).empty) {
+                marcarError(admin, errorAdmin, "Este administrador ya está registrado.");
+                existe = true;
+            }
+            if (!(await getDocs(query(collection(db, "solicitud_tienda"), where("correo", "==", correoVal)))).empty) {
+                marcarError(correo, errorCorreo, "Este correo ya está registrado.");
+                existe = true;
+            }
+            if (!(await getDocs(query(collection(db, "solicitud_tienda"), where("telefono", "==", telefonoVal)))).empty) {
+                marcarError(telefono, errorTelefono, "Este teléfono ya está registrado.");
+                existe = true;
+            }
+            if (!(await getDocs(query(collection(db, "tiendas"), where("direccion", "==", direccionVal)))).empty) {
+                errorDireccion.innerText = "Esta dirección ya pertenece a una tienda registrada.";
+                existe = true;
+            }
+            return existe;
+        }
+        // Lógica principal de envío del formulario
+        let enviando = false;
+        btnEnviar.addEventListener("click", async (e) => {
+            if (enviando) return;
+            enviando = true;
+            btnEnviar.disabled = true;
+            btnEnviar.innerText = "Enviando...";
+            e.preventDefault();
+            const valorCorreo = correo.value.trim();
+            const valorTelefono = telefono.value.trim();
+            const valorAdmin = admin.value.trim();
+            const tienda = tiendaInput.value.trim();
+            const direccion = direccionInput.value.trim();
+            const comentarios = document.getElementById("comentarios").value;
+            // Validación de campos obligatorios
+            let hayError = false;
+            if (!tienda) { marcarError(tiendaInput, errorTienda, "El nombre de la tienda es obligatorio."); hayError = true; }
+            if (!valorAdmin) { marcarError(admin, errorAdmin, "El nombre del administrador es obligatorio."); hayError = true; }
+            if (!valorCorreo) {
+                marcarError(correo, errorCorreo, "El correo es obligatorio."); hayError = true;
+            } else if (!valorCorreo.includes("@") || !valorCorreo.includes(".com")) {
+                marcarError(correo, errorCorreo, "Correo inválido."); hayError = true;
+            }
+            if (!valorTelefono) {
+                marcarError(telefono, errorTelefono, "El teléfono es obligatorio."); hayError = true;
+            } else if (valorTelefono.length !== 10) {
+                marcarError(telefono, errorTelefono, "El teléfono debe tener 10 dígitos."); hayError = true;
+            }
+            if (!direccion) { marcarError(direccionInput, errorDireccion, "La dirección es obligatoria."); hayError = true; }
+
+            if (hayError) {
+                mensaje.style.display = "block";
+                mensaje.style.color = "red";
+                mensaje.innerText = "Completa todos los campos obligatorios.";
+                resetBtn();
+                return;
+            }
+            // Validación de archivo adjunto
+            if (documentoInput.files.length === 0) { alert("Debes subir un documento"); resetBtn(); return; }
+            const archivo = documentoInput.files[0];
+            if (!archivo || archivo.size <= 0) { alert("Archivo inválido"); resetBtn(); return; }
+            // Verificación final de duplicados antes de subir
+            const duplicado = await validarDuplicados(tienda, valorAdmin, valorCorreo, valorTelefono, direccion);
+            if (duplicado) {
+                mensaje.style.display = "block";
+                mensaje.style.color = "red";
+                mensaje.innerText = "Corrige los campos marcados en rojo Ya que existe ya una tienda registrada con esos datos.";
+                resetBtn();
+                return;
+            }
+            try {
+                // Subida del documento a Firebase Storage
+                const nombreArchivo = Date.now() + "_" + archivo.name;
+                const ruta = ref(storage, "solicitudes/" + nombreArchivo);
+                await uploadBytes(ruta, archivo);
+                const urlDocumento = await getDownloadURL(ruta);
+                // Creación de la solicitud en Firestore
+                const docRef = await addDoc(collection(db, "solicitud_tienda"), {
+                    nombre_tienda: tienda,
+                    nombre_admin: valorAdmin,
+                    correo: valorCorreo,
+                    telefono: valorTelefono,
+                    direccion: direccion,
+                    comentarios: comentarios,
+                    fecha: fechaHoy,
+                    documento_url: urlDocumento,
+                    estado: "pendiente",
+                    fecha_solicitud: serverTimestamp()
+                });
+                mensaje.style.display = "block";
+                mensaje.style.color = "green";
+                mensaje.innerText = "Solicitud enviada correctamente";
+                setTimeout(() => {
+                    window.location.href = "solicitud_pendiente.html?id=" + docRef.id;
+                }, 1200);
+            } catch (error) {
+                console.error(error);
+                alert("Error al enviar solicitud");
+                resetBtn();
+            }
+        });
+        // Restablece el botón de envío en caso de error
+        function resetBtn() {
+            enviando = false;
+            btnEnviar.disabled = false;
+            btnEnviar.innerText = "Enviar Solicitud de Registro";
+        }
+    </script>
+</body>
+</html>

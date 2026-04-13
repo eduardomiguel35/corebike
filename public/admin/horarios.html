@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Horarios</title>
+    <link rel="stylesheet" href="css/horarios.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <h2>CoreBike</h2>
+            <span>Panel de Tienda</span>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="servicios.html">Gestión de Servicios</a></li>
+                <li class="active"><a href="horarios.html">Horarios</a></li>
+                <li><a href="eventos.html">Gestión de Eventos</a></li>
+                <li><a href="resenas.html">Reseñas</a></li>
+                <li><a href="analisis.html">Análisis de Datos</a></li>
+                <li><a href="perfil.html">Perfil y Configuración</a></li>
+            </ul>
+        </nav>
+        <div class="store-info">
+            <p class="small">Tienda actual</p>
+            <strong id="storeName">Cargando...</strong>
+        </div>
+        <button id="logoutBtn" class="logout">Cerrar Sesión</button>
+    </aside>
+    <main class="content">
+        <h1>Gestión de Horarios</h1>
+        <p>Activa o bloquea días disponibles</p>
+        <div class="calendar-header">
+            <button onclick="cambiarMes(-1)">◀</button>
+            <h2 id="mesActual"></h2>
+            <button onclick="cambiarMes(1)">▶</button>
+        </div>
+        <div class="dias-semana">
+            <div>DOM</div><div>LUN</div><div>MAR</div>
+            <div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div>
+        </div>
+        <div id="calendario" class="calendario"></div>
+        <div class="leyenda">
+            <div class="item">
+                <div class="box sin-agendar"></div>
+                <span>Día sin agendar</span>
+            </div>
+            <div class="item">
+                <div class="box libre"></div>
+                <span>Día disponible</span>
+            </div>
+            <div class="item">
+                <div class="box servicio"></div>
+                <span>Día bloqueado</span>
+            </div>
+            <div class="item">
+                <div class="box pasado"></div>
+                <span>Día pasado</span>
+            </div>
+        </div>
+    </main>
+    <script type="module">
+        //Se cargan los módulos necesarios para la base de datos y autenticación.
+        import { auth, db } from "./java/auth.js";
+        import {
+            collection,
+            doc,
+            setDoc,
+            getDocs,
+            query,
+            where,
+            getDoc
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        //Manejan la referencia de la tienda y la fecha actual para la navegación del calendario.
+        let tiendaId = null;
+        let fechaActual = new Date();
+        //Convierte la fecha técnica (Año-Mes-Día) a un formato visual amigable
+        function formatearFecha(fechaStr) {
+            const partes = fechaStr.split("-");
+            const fecha = new Date(partes[0], partes[1] - 1, partes[2]);
+            return fecha.toLocaleDateString('es-MX', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        }
+        //Valida la sesión y dispara la carga de la tienda y el calendario.
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            tiendaId = user.uid;
+            cargarTienda();
+            renderCalendario();
+        });
+        //El nombre de la sucursal 
+        async function cargarTienda() {
+            const ref = doc(db, "tiendas", tiendaId);
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+                document.getElementById("storeName").textContent = snap.data().nombre;
+            }
+        }
+        //Consulta los horarios ya guardados en la base de datos.
+        //Aplica estilos (pasado, disponible, bloqueado, sin agendar).
+        //Gestiona el evento de clic para cambiar el estado 
+        async function renderCalendario() {
+            const cont = document.getElementById("calendario");
+            cont.innerHTML = "";
+            const año = fechaActual.getFullYear();
+            const mes = fechaActual.getMonth();
+            //Mostrar mes y año en el encabezado
+            document.getElementById("mesActual").innerText =
+                fechaActual.toLocaleString("es-MX", { month: "long", year: "numeric" });
+            //Consultar estados guardados para la tienda actual
+            const q = query(
+                collection(db, "horarios_disponibles"),
+                where("id_tienda", "==", tiendaId)
+            );
+            const snapshot = await getDocs(q);
+            let diasGuardados = {};
+            snapshot.forEach((docu) => {
+                let data = docu.data();
+                diasGuardados[data.fecha] = data.estado;
+            });
+            const primerDia = new Date(año, mes, 1).getDay();
+            const diasMes = new Date(año, mes + 1, 0).getDate();
+            //Crear espacios vacíos para cuadrar el inicio de semana
+            for (let i = 0; i < primerDia; i++) {
+                cont.appendChild(document.createElement("div"));
+            }
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            //Generar cada día del mes
+            for (let dia = 1; dia <= diasMes; dia++) {
+                let fecha = new Date(año, mes, dia);
+                let year = fecha.getFullYear();
+                let month = (fecha.getMonth() + 1).toString().padStart(2, '0');
+                let day = fecha.getDate().toString().padStart(2, '0');
+                let fechaStr = `${year}-${month}-${day}`;
+                let div = document.createElement("div");
+                div.classList.add("dia");
+                //Asignar clase según el estado en Firebase
+                if (diasGuardados[fechaStr] === "bloqueado") {
+                    div.classList.add("bloqueado");
+                } else if (diasGuardados[fechaStr] === "disponible") {
+                    div.classList.add("disponible");
+                } else {
+                    div.classList.add("sin-agendar");
+                }
+                //Bloqueo visual de días pasados
+                if (fecha < hoy) {
+                    div.classList.remove("disponible", "bloqueado", "sin-agendar");
+                    div.classList.add("pasado");
+                }
+                div.innerText = formatearFecha(fechaStr);
+                //Lógica de cambio de estado al hacer clic
+                div.onclick = async () => {
+                    if (div.classList.contains("pasado")) {
+                        return;
+                    }
+                    let nuevoEstado = "";
+                    if (div.classList.contains("sin-agendar")) {
+                        div.classList.remove("sin-agendar");
+                        div.classList.add("disponible");
+                        nuevoEstado = "disponible";
+                    } else if (div.classList.contains("disponible")) {
+                        div.classList.remove("disponible");
+                        div.classList.add("bloqueado");
+                        nuevoEstado = "bloqueado";
+                    } else if (div.classList.contains("bloqueado")) {
+                        div.classList.remove("bloqueado");
+                        div.classList.add("disponible");
+                        nuevoEstado = "disponible";
+                    }
+                    //Guardar una actualización
+                    await setDoc(
+                        doc(db, "horarios_disponibles", tiendaId + "_" + fechaStr),
+                        {
+                            id_tienda: tiendaId,
+                            fecha: fechaStr,
+                            estado: nuevoEstado
+                        }
+                    );
+                };
+                cont.appendChild(div);
+            }
+        }
+        //Permite avanzar o retroceder en el calendario
+        window.cambiarMes = function (num) {
+            fechaActual.setMonth(fechaActual.getMonth() + num);
+            renderCalendario();
+        };
+        //Ejecuta el logout y redirige al login.
+        document.getElementById("logoutBtn").onclick = () => {
+            signOut(auth).then(() => {
+                window.location.href = "login.html";
+            });
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>CoreBike - Solicitud Pendiente</title>
+    <link rel="stylesheet" href="css/solicitud_pendiente.css">
+</head>
+<body>
+    <div class="container">
+        <div class="status-card">
+            <h1>Solicitud Pendiente</h1>
+            <p>
+                Tu solicitud está siendo revisada por nuestro equipo,
+                puede tardar entre 24 y 72 horas.
+            </p>
+            <span class="badge">Estado: Pendiente</span>
+        </div>
+        <div class="info-card">
+            <h2>Información de la Solicitud</h2>
+            <div class="grid">
+                <div class="box">
+                    <label>Nombre de la Tienda</label>
+                    <p id="nombreTienda">-</p>
+                </div>
+                <div class="box">
+                    <label>Administrador</label>
+                    <p id="adminNombre">-</p>
+                </div>
+                <div class="box">
+                    <label>Correo Electrónico</label>
+                    <p id="correo">-</p>
+                </div>
+                <div class="box">
+                    <label>Teléfono</label>
+                    <p id="telefono">-</p>
+                </div>
+                <div class="box full">
+                    <label>Dirección</label>
+                    <p id="direccion">-</p>
+                </div>
+                <div class="box full">
+                    <label>Documento de Validación</label>
+                    <p id="documento">No adjuntado</p>
+                </div>
+                <div class="box full">
+                    <label>Comentarios</label>
+                    <p id="comentarios">-</p>
+                </div>
+                <div class="box">
+                    <label>Fecha de Solicitud</label>
+                    <p id="fechaSolicitud">-</p>
+                </div>
+                <div class="box">
+                    <label>Fecha de Resolución</label>
+                    <p id="fechaResolucion">Pendiente</p>
+                </div>
+            </div>
+        </div>
+        <div class="footer-card">
+            <a href="login.html" class="btn">Ir al Inicio de Sesión</a>
+        </div>
+    </div>
+    <script type="module">
+        // Se cargan los módulos de base de datos
+        import { db } from "./java/auth.js";
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        // Obtiene el ID del documento desde los parámetros de la URL
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get("id");
+        // Recupera y muestra la información de la solicitud desde Firestore
+        const cargarSolicitud = async () => {
+            try {
+                // Verifica que exista un ID válido en la URL
+                if (!id) {
+                    console.log("No hay ID en la URL");
+                    return;
+                }
+                const refDoc = doc(db, "solicitud_tienda", id);
+                const snap = await getDoc(refDoc);
+                // Verifica si el documento realmente existe en la colección
+                if (!snap.exists()) {
+                    console.log("No existe documento");
+                    return;
+                }
+                const data = snap.data();
+                // Asignación de datos a los elementos HTML
+                document.getElementById("nombreTienda").textContent = data.nombre_tienda ?? "-";
+                document.getElementById("adminNombre").textContent = data.nombre_admin ?? "-";
+                document.getElementById("correo").textContent = data.correo ?? "-";
+                document.getElementById("telefono").textContent = data.telefono ?? "-";
+                document.getElementById("direccion").textContent = data.direccion ?? "-";
+                document.getElementById("comentarios").textContent = data.comentarios ?? "-";
+                // Formatea la fecha de Firestore a un formato legible
+                if (data.fecha_solicitud) {
+                    const fecha = data.fecha_solicitud.toDate();
+                    document.getElementById("fechaSolicitud").textContent = fecha.toLocaleString();
+                }
+                // Verifica si se adjuntó una URL de documento
+                if (data.documento_url) {
+                    document.getElementById("documento").textContent = "Documento adjuntado";
+                }
+            } catch (error) {
+                console.error("Error:", error);
+            }
+        };
+        // Ejecuta la función de carga al iniciar la página
+        cargarSolicitud();
+    </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>COREBIKE - Clientes</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/clientes.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+</head>
+<body class="dashboard-body">
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h2>COREBIKE</h2>
+            <p>Admin Panel</p>
+        </div>
+        <ul class="menu">
+            <li><a href="dashboard.html">Menu Principal</a></li>
+            <li><a href="tienda.html">Tiendas</a></li>
+            <li class="active"><a href="clientes.html">Clientes</a></li>
+        </ul>
+        <a href="login.html" class="logout">Cerrar sesión</a>
+    </nav>
+    <main class="main-content">
+        <header class="main-header">
+            <h1>Análisis de Clientes</h1>
+            <p>Vista global y análisis avanzado de clientes del sistema</p>
+        </header>
+        <section class="metrics-grid">
+            <div class="metric-card">
+                <span>Total de Clientes</span>
+                <p id="totalClientes">0</p>
+            </div>
+            <div class="metric-card">
+                <span>Servicios Activos</span>
+                <p id="clientesActivos">0</p>
+            </div>
+            <div class="metric-card">
+                <span>Nuevos este mes</span>
+                <p id="nuevosMes">0</p>
+            </div>
+        </section>
+        <section class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">Clientes por Tienda</div>
+                <canvas id="clientesTienda"></canvas>
+            </div>
+            <div class="chart-container">
+                <div class="chart-title">Servicios (Rápidos vs Tardados)</div>
+                <canvas id="serviciosChart"></canvas>
+            </div>
+        </section>
+    </main>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            onSnapshot,
+            query,
+            where
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            getAuth,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { firebaseConfig } from "./java/config.js";
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        let clientesChart;
+        let serviciosChart;
+        // Verifica la sesión del usuario
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            // Gestión de datos de clientes
+            const clientesQuery = query(
+                collection(db, "usuarios"),
+                where("rol", "==", "cliente")
+            );
+            onSnapshot(clientesQuery, (snapshot) => {
+                let total = 0;
+                let nuevosMes = 0;
+                const hoy = new Date();
+                const mesActual = hoy.getMonth();
+                const añoActual = hoy.getFullYear();
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    total++;
+                    if (data.fecha_registro) {
+                        let fecha;
+                        if (typeof data.fecha_registro.toDate === "function") {
+                            fecha = data.fecha_registro.toDate();
+                        } else {
+                            fecha = new Date(data.fecha_registro);
+                        }
+                        if (fecha.getMonth() === mesActual && fecha.getFullYear() === añoActual) {
+                            nuevosMes++;
+                        }
+                    }
+                });
+                document.getElementById("totalClientes").textContent = total;
+                document.getElementById("nuevosMes").textContent = nuevosMes;
+            });
+            // Gestión de servicios y gráfica circular
+            const ordenesQuery = collection(db, "ordenes_servicios");
+            onSnapshot(ordenesQuery, (snapshot) => {
+                let activos = 0;
+                let rapidos = 0;
+                let tardados = 0;
+                snapshot.forEach(doc => {
+                    const s = doc.data();
+                    // Cuenta servicios activos
+                    if (s.estado === "pendiente_de_recepcion" || s.estado === "en_reparacion") {
+                        activos++;
+                    }
+                    // Clasifica servicios por duración
+                    if (s.detalles_acordados) {
+                        const texto = s.detalles_acordados;
+                        const fechas = texto.match(/\d{2}\/\d{2}\/\d{4}/g);
+                        if (fechas && fechas.length >= 2) {
+                            const f1 = new Date(fechas[0].split("/").reverse().join("-"));
+                            const f2 = new Date(fechas[1].split("/").reverse().join("-"));
+                            const diferenciaDias = (f2 - f1) / (1000 * 60 * 60 * 24);
+                            if (diferenciaDias <= 1) {
+                                rapidos++;
+                            } else {
+                                tardados++;
+                            }
+                        }
+                    }
+                });
+                document.getElementById("clientesActivos").textContent = activos;
+                // Configuración de la gráfica de servicios
+                const ctx2 = document.getElementById("serviciosChart");
+                if (serviciosChart) {
+                    serviciosChart.destroy();
+                }
+                serviciosChart = new Chart(ctx2, {
+                    type: "pie",
+                    data: {
+                        labels: ["Rápidos (mismo día)", "Tardados"],
+                        datasets: [{
+                            data: [rapidos, tardados],
+                            backgroundColor: ["#000", "#555"]
+                        }]
+                    },
+                    plugins: [ChartDataLabels],
+                    options: {
+                        plugins: {
+                            datalabels: {
+                                color: "#fff",
+                                font: { weight: "bold", size: 14 },
+                                formatter: (value, ctx) => {
+                                    const data = ctx.chart.data.datasets[0].data;
+                                    const total = data.reduce((a, b) => a + b, 0);
+                                    if (total === 0) return "0%";
+                                    return ((value / total) * 100).toFixed(0) + "%";
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+            // Gestión de tiendas y gráfica de barras
+            onSnapshot(collection(db, "tiendas"), (snapshot) => {
+                let clientesPorTienda = {};
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const nombre = data.nombre || "Tienda";
+                    const clientes = data.clientes || 0;
+                    clientesPorTienda[nombre] = clientes;
+                });
+                actualizarGrafica(clientesPorTienda);
+            });
+        });
+        // Actualiza la visualización de la gráfica de barras
+        function actualizarGrafica(datos) {
+            let tiendasArray = Object.entries(datos).map(([tienda, clientes]) => ({
+                tienda,
+                clientes
+            }));
+            tiendasArray.sort((a, b) => b.clientes - a.clientes);
+            tiendasArray = tiendasArray.slice(0, 5);
+            const labels = tiendasArray.map(t => t.tienda);
+            const valores = tiendasArray.map(t => t.clientes);
+            if (labels.length === 0) {
+                labels.push("Sin datos");
+                valores.push(0);
+            }
+            const ctx = document.getElementById("clientesTienda").getContext("2d");
+            if (clientesChart) {
+                clientesChart.destroy();
+            }
+            clientesChart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: "Clientes",
+                        data: valores,
+                        backgroundColor: "#000"
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 500,
+                            ticks: { stepSize: 50 }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

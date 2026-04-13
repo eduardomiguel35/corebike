@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Solicitudes Pendientes - COREBIKE</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/solicitud.css">
+</head>
+<body>
+    <div class="solicitud-container">
+        <div class="solicitud-header">
+            <div>
+                <h1>Solicitudes Pendientes</h1>
+                <p><span id="contadorSolicitudes">0</span> solicitudes por revisar</p>
+            </div>
+            <button class="cerrar-btn" onclick="window.location.href='tienda.html'">✕</button>
+        </div>
+        <div id="listaSolicitudes"></div>
+    </div>
+    <div id="modal" class="modal-bg" style="display:none">
+        <div class="modal-box">
+            <h3 id="modalTitulo"></h3>
+            <p id="modalTexto"></p>
+            <input id="motivoInput" style="display:none;width:90%;padding:8px;border-radius:6px;border:1px solid #ccc;margin-bottom:15px">
+            <div class="modal-buttons">
+                <button class="btn-gray" onclick="cerrarModal()">Cancelar</button>
+                <button id="modalAceptar" class="btn-black">Aceptar</button>
+            </div>
+        </div>
+    </div>
+    <script type="module">
+        import { auth, db } from "./java/auth.js";
+        import { 
+            onAuthStateChanged,
+            createUserWithEmailAndPassword,
+            sendPasswordResetEmail
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { 
+            collection,
+            query,
+            where,
+            onSnapshot,
+            updateDoc,
+            doc,
+            getDoc,
+            setDoc,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        onAuthStateChanged(auth,(user)=>{
+            if(!user){
+                window.location.href="login.html";
+            }
+        });
+        const lista=document.getElementById("listaSolicitudes");
+        // Obtiene solicitudes con estado 'pendiente' en tiempo real
+        const q=query(
+            collection(db,"solicitud_tienda"),
+            where("estado","==","pendiente")
+        );
+        onSnapshot(q,(snapshot)=>{
+            lista.innerHTML="";
+            document.getElementById("contadorSolicitudes").textContent=snapshot.size;
+            snapshot.forEach(documento=>{
+                const data=documento.data();
+                const card=document.createElement("div");
+                card.classList.add("solicitud-card");
+                // Renderizado de la tarjeta de solicitud con datos de la tienda
+                card.innerHTML=`
+                    <div class="info">
+                        <h2>${data.nombre_tienda}</h2>
+                        <p class="propietario">${data.nombre_admin}</p>
+                        <p class="detalle">📧 ${data.correo}</p>
+                        <p class="detalle">📞 ${data.telefono}</p>
+                        <p class="detalle">📍 ${data.direccion}</p>
+                        <p class="detalle">📝 ${data.comentarios}</p>
+                        <p class="fecha">
+                            Fecha: ${data.fecha_solicitud ? data.fecha_solicitud.toDate().toLocaleString() : ""}
+                        </p>
+                    </div>
+                    <div class="acciones">
+                        <button class="btn-black" onclick="aprobar('${documento.id}')">Aprobar</button>
+                        <button class="btn-red" onclick="rechazar('${documento.id}')">Rechazar</button>
+                        <button class="btn-gray" onclick="verDocumento('${data.documento_url || ""}')">Ver Documento</button>
+                    </div>
+                `;
+                lista.appendChild(card);
+            });
+        });
+        // Cierra la ventana emergente
+        window.cerrarModal=function(){
+            document.getElementById("modal").style.display="none";
+        }
+        // Abre el archivo adjunto en una nueva pestaña
+        window.verDocumento=function(url){
+            if(!url){
+                abrirModal("Documento no disponible","Esta solicitud aún no tiene documento cargado.");
+                return;
+            }
+            window.open(url,"_blank");
+        }
+        // Cambia el estado a rechazada y guarda el motivo
+        window.rechazar=function(id){
+            abrirModal("Rechazar solicitud","Escribe el motivo del rechazo",true,async()=>{
+                const motivo=document.getElementById("motivoInput").value;
+                if(!motivo) return;
+                await updateDoc(doc(db,"solicitud_tienda",id),{
+                    estado:"rechazada",
+                    motivo_rechazo:motivo,
+                    fecha_resolucion:serverTimestamp()
+                });
+                cerrarModal();
+            });
+        }
+        //Crea la cuenta en Auth, registra la tienda en DB y envía correo de clave
+        window.aprobar=function(id){
+            abrirModal("Confirmar aprobación","¿Deseas aprobar esta tienda?",false,async()=>{
+                try{
+                    const solicitudRef=doc(db,"solicitud_tienda",id);
+                    const solicitudSnap=await getDoc(solicitudRef);
+                    const data=solicitudSnap.data();
+                    // Creación de usuario en Firebase Authentication
+                    const userCredential=await createUserWithEmailAndPassword(
+                        auth,
+                        data.correo,
+                        "Temporal123!"
+                    );
+                    const uid=userCredential.user.uid;
+                    // Registro de la nueva tienda en la colección 'tiendas'
+                    await setDoc(doc(db,"tiendas",uid),{
+                        nombre:data.nombre_tienda,
+                        propietario:data.nombre_admin,
+                        correo:data.correo,
+                        telefono:data.telefono,
+                        direccion:data.direccion,
+                        estado:"activa",
+                        rol:"tienda",
+                        clientes:0,
+                        eventos:0,
+                        calificacion:0,
+                        fechaRegistro:serverTimestamp()
+                    });
+                    // Actualización de la solicitud original
+                    await updateDoc(solicitudRef,{
+                        estado:"aprobada",
+                        fecha_resolucion:serverTimestamp()
+                    });
+                    // Envío de correo para que el dueño asigne su propia contraseña
+                    await sendPasswordResetEmail(auth,data.correo);
+                    abrirModal("Tienda aprobada","Se envió el correo para crear contraseña.");
+                }catch(error){
+                    abrirModal("Error",error.message);
+                }
+            });
+        }
+        // Configuración dinámica del contenido del modal
+        function abrirModal(titulo,texto,input=false,accion=null){
+            document.getElementById("modal").style.display="flex";
+            document.getElementById("modalTitulo").innerText=titulo;
+            document.getElementById("modalTexto").innerText=texto;
+            const inputBox=document.getElementById("motivoInput");
+            if(input){
+                inputBox.style.display="block";
+                inputBox.value="";
+            }else{
+                inputBox.style.display="none";
+            }
+            const boton=document.getElementById("modalAceptar");
+            boton.onclick=()=>{
+                if(accion) accion();
+                else cerrarModal();
+            }
+        }
+    </script>
+</body>
+</html>

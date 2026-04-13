@@ -1,0 +1,159 @@
+/* RESET: Configuración global de caja y márgenes */
+* { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0; 
+}
+
+/* CUERPO: Fondo de página y centrado del login */
+body {
+    background-color: #eef2f7;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* TARJETA: Contenedor principal del formulario */
+.card {
+    background: #ffffff;
+    padding: 35px;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+    width: 100%;
+    max-width: 420px;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 25px;
+    color: #2d3748;
+}
+
+/* FORMULARIO: Espaciado de grupos y etiquetas */
+.form-group { 
+    margin-bottom: 18px; 
+}
+
+label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #4a5568;
+    margin-bottom: 6px;
+}
+
+/* ENTRADAS: Estilos de los inputs de texto */
+input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background-color: #f8fafc;
+    font-size: 0.9rem;
+}
+
+/* BOTÓN: Acción principal con efectos de hover */
+.btn {
+    width: 100%;
+    padding: 13px;
+    background-color: #2b6cb0;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: 0.2s ease;
+}
+
+.btn:hover {
+    background-color: #1e4e8c;
+}
+
+p {
+    font-size: 0.9rem;
+}
+
+a {
+    color: #2b6cb0;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+/* ERRORES: Mensajes de alerta de validación */
+.error-message {
+    display: none;
+    background-color: #ffe5e5;
+    color: #d8000c;
+    padding: 10px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* OLVIDASTE PASSWORD: Link de recuperación */
+.forgot {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: #2b6cb0;
+    cursor: pointer;
+}
+
+.forgot:hover {
+    text-decoration: underline;
+}
+
+/* MODAL: Capa de fondo y ventana emergente */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.oculto {
+    display: none;
+}
+
+.modalContent {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    width: 350px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.modalContent h3 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+/* BOTÓN CANCELAR: Variante de color gris para modales */
+.cancel {
+    background: #e5e7eb;
+    color: #333;
+}
+
+.cancel:hover {
+    background: #d1d5db;
+}
+
+/* MENSAJE: Texto de éxito para confirmaciones */
+.success {
+    text-align: center;
+    font-size: 0.85rem;
+    margin-top: 5px;
+    color: #16a34a;
+}

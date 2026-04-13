@@ -1,0 +1,137 @@
+/* RESET: Limpieza de márgenes y fuentes */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+/* CUERPO: Centrado y fondo de la página */
+.login-body {
+    background: #f3f4f6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+/* ENCABEZADO: Estilo del logo y subtítulo */
+.header-login {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.logo {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin-top: 4px;
+}
+
+/* TARJETA: Contenedor principal del login */
+.card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 380px;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+    margin-bottom: 25px;
+}
+
+.card h2 {
+    font-size: 20px;
+    margin-bottom: 25px;
+}
+
+/* FORMULARIO: Etiquetas e inputs */
+.card label {
+    font-size: 13px;
+    display: block;
+    margin-bottom: 6px;
+    color: #374151;
+}
+
+.card input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    margin-bottom: 18px;
+    font-size: 14px;
+    transition: 0.2s ease;
+}
+
+.card input:focus {
+    outline: none;
+    border-color: #9ca3af;
+}
+
+.card input::placeholder {
+    color: #9ca3af;
+}
+
+/* BOTÓN: Estilo de acción principal */
+.btn-black {
+    width: 100%;
+    background: black;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.btn-black:hover {
+    opacity: 0.85;
+}
+
+/* ERROR: Mensajes de validación */
+#errorMsg {
+    color: #dc2626;
+    font-size: 13px;
+    text-align: center;
+    min-height: 18px;
+    margin-top: -5px;
+    margin-bottom: 10px;
+}
+
+/* PIE DE PÁGINA */
+.footer-login {
+    font-size: 12px;
+    color: #6b7280;
+    opacity: 0.8;
+}
+
+/* PASSWORD: Contenedor para el toggle de visibilidad */
+.password-wrapper {
+    position: relative;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding: 12px 40px 12px 12px;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    font-size: 16px;
+    color: #6b7280;
+    user-select: none;
+}
+
+.toggle-password:hover {
+    color: black;
+}

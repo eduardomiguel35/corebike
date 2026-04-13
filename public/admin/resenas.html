@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reseñas</title>
+    <link rel="stylesheet" href="css/resenas.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>CoreBike</h2>
+                <p>Panel de Tienda</p>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="dashboard.html">Dashboard</a></li>
+                    <li><a href="servicios.html">Gestión de Servicios</a></li>
+                    <li><a href="horarios.html">Horarios</a></li>
+                    <li><a href="eventos.html">Gestión de Eventos</a></li>
+                    <li class="active"><a href="resenas.html">Reseñas</a></li>
+                    <li><a href="analisis.html">Análisis de Datos</a></li>
+                    <li><a href="perfil.html">Perfil y Configuración</a></li>
+                </ul>
+            </nav>
+            <div class="store-info">
+                <p class="small">Tienda actual</p>
+                <strong id="storeName">Cargando...</strong>
+            </div>
+            <button id="logoutBtn" class="logout">Cerrar Sesión</button>
+        </aside>
+        <main class="contenido">
+            <h1>Reseñas</h1>
+            <p class="sub">Gestiona y visualiza las reseñas de tus clientes</p>
+            <div class="metricas">
+                <div class="cardMetrica">
+                    <div class="icon estrella">★</div>
+                    <h2 id="promedio">0</h2>
+                    <p>Calificación Promedio</p>
+                </div>
+                <div class="cardMetrica">
+                    <div class="icon chat">💬</div>
+                    <h2 id="total">0</h2>
+                    <p>Reseñas Totales</p>
+                </div>
+                <div class="cardMetrica">
+                    <div class="icon like">👍</div>
+                    <h2 id="positivas">0%</h2>
+                    <p>Reseñas Positivas</p>
+                </div>
+            </div>
+            <div class="grid">
+                <div class="distribucion">
+                    <h3>Distribución de Calificaciones</h3>
+                    <div id="distribucion"></div>
+                </div>
+                <div id="listaResenas" class="listaResenas"></div>
+            </div>
+        </main>
+    </div>
+    <script type="module">
+        //Se cargan los módulos de autenticación
+        import { auth, db } from "./java/auth.js";
+        import {
+            collection,
+            query,
+            where,
+            onSnapshot,
+            doc,
+            getDoc
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        //Almacena el ID de la tienda para realizar las consultas.
+        let tiendaId = null;
+        //Verifica el estado del usuario. Si está autenticado, inicia la carga de datos.
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            tiendaId = user.uid;
+            cargarTienda();
+            cargarResenas();
+        });
+        //Recupera el nombre de la tienda 
+        async function cargarTienda() {
+            const ref = doc(db, "tiendas", tiendaId);
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+                document.getElementById("storeName").textContent = snap.data().nombre;
+            }
+        }
+        //Gestión de Reseñas en Tiempo Real
+        function cargarResenas() {
+            const lista = document.getElementById("listaResenas");
+            const distribucionDiv = document.getElementById("distribucion");
+            // Consulta filtrada directamente por tienda
+            const q = query(
+                collection(db, "resenas"),
+                where("id_tienda", "==", tiendaId)
+            );
+            onSnapshot(q, (snapshot) => {
+                lista.innerHTML = "";
+                distribucionDiv.innerHTML = "";
+                let total = 0;
+                let suma = 0;
+                let positivas = 0;
+                // Objeto para contar cuántas reseñas hay de cada estrella (1-5)
+                let conteo = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+                snapshot.forEach((docu) => {
+                    const r = docu.data();
+                    total++;
+                    suma += r.calificacion;
+                    // Se consideran positivas si tienen 4 o 5 estrellas
+                    if (r.calificacion >= 4) {
+                        positivas++;
+                    }
+                    conteo[r.calificacion]++;
+                    const nombre = r.nombre_cliente || "Cliente";
+                    // Cada reseña individual
+                    lista.innerHTML += `
+                        <div class="resena">
+                            <div class="topResena">
+                                <h4>${nombre}</h4>
+                                <span class="fecha">${r.fecha}</span>
+                            </div>
+                            <div class="estrellas">
+                                ${"★".repeat(r.calificacion)}${"☆".repeat(5 - r.calificacion)}
+                            </div>
+                            <p class="texto">${r.comentario}</p>
+                        </div>
+                    `;
+                });
+                //Calculo de metricas generales
+                const promedio = total ? (suma / total).toFixed(1) : 0;
+                const porcentaje = total ? Math.round((positivas / total) * 100) : 0;
+                document.getElementById("promedio").textContent = promedio;
+                document.getElementById("total").textContent = total;
+                document.getElementById("positivas").textContent = porcentaje + "%";
+                // Barra de distribución de calificaciones
+                for (let i = 5; i >= 1; i--) {
+                    const cantidad = conteo[i];
+                    const porcentajeBarra = total ? (cantidad / total) * 100 : 0;
+                    distribucionDiv.innerHTML += `
+                        <div class="fila">
+                            <span>${i} ★</span>
+                            <div class="barra">
+                                <div style="width:${porcentajeBarra}%"></div>
+                            </div>
+                            <span>${cantidad}</span>
+                        </div>
+                    `;
+                }
+            });
+        }
+        //Cierra la sesión activa y redirige al usuario al login.
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            signOut(auth).then(() => {
+                window.location.href = "login.html";
+            });
+        });
+    </script>
+</body>
+</html>

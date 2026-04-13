@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Eventos</title>
+    <link rel="stylesheet" href="css/eventos.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>CoreBike</h2>
+                <p>Panel de Tienda</p>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="dashboard.html">Dashboard</a></li>
+                    <li><a href="servicios.html">Gestión de Servicios</a></li>
+                    <li><a href="horarios.html">Horarios</a></li>
+                    <li class="active"><a href="eventos.html">Gestión de Eventos</a></li>
+                    <li><a href="resenas.html">Reseñas</a></li>
+                    <li><a href="analisis.html">Análisis de Datos</a></li>
+                    <li><a href="perfil.html">Perfil y Configuración</a></li>
+                </ul>
+            </nav>
+            <div class="store-info">
+                <p class="small">Tienda actual</p>
+                <strong id="storeName">TuBiciStore</strong>
+            </div>
+            <button id="logoutBtn" class="logout">Cerrar Sesión</button>
+        </aside>
+        <main class="contenido">
+            <div class="top">
+                <div>
+                    <h1>Gestión de Eventos</h1>
+                    <p>Crea y administra eventos para tu comunidad</p>
+                </div>
+                <button class="btnCrear" onclick="mostrarForm()">+ Crear Evento</button>
+            </div>
+            <div id="formEvento" class="formEvento oculto">
+                <h3 id="tituloForm">Crear Nuevo Evento</h3>
+                <div class="grid">
+                    <div>
+                        <input id="nombre" placeholder="Nombre del Evento" maxlength="100">
+                        <div id="errorNombre" class="error"></div>
+                    </div>
+                    <div>
+                        <input id="ubicacion" placeholder="Ubicación" maxlength="150">
+                        <div id="errorUbicacion" class="error"></div>
+                    </div>
+                    <div>
+                        <input id="fecha" type="date">
+                        <div id="errorFecha" class="error"></div>
+                    </div>
+                    <div>
+                        <input id="hora" type="time">
+                        <div id="errorHora" class="error"></div>
+                    </div>
+                    <div>
+                        <input id="cupo" type="number" placeholder="Cupo máximo" max="9999">
+                        <div id="errorCupo" class="error"></div>
+                    </div>
+                    <select id="estado">
+                        <option value="activo">Activado</option>
+                        <option value="suspendido">Suspendido</option>
+                    </select>
+                    <input id="imagen" type="file" accept="image/*">
+                </div>
+                <div>
+                    <textarea id="descripcion" placeholder="Describe el evento" maxlength="250"></textarea>
+                    <div id="errorDescripcion" class="error"></div>
+                </div>
+                <div class="formBtns">
+                    <button id="btnGuardar" onclick="crearEvento()">Crear Evento</button>
+                    <button onclick="cancelar()">Cancelar</button>
+                </div>
+            </div>
+            <div id="eventosContainer" class="eventos"></div>
+        </main>
+    </div>
+    <div id="modal" class="modal oculto">
+        <div class="modalContent">
+            <h2>Usuarios Registrados</h2>
+            <div id="listaUsuarios"></div>
+            <button onclick="cerrarModal()">Cerrar</button>
+        </div>
+    </div>
+    <script type="module">
+        //Se importan las funciones necesarias de Firebase Auth, Firestore y Storage.
+        import { auth, db, storage } from "./java/auth.js";
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import {
+            collection, 
+            addDoc, 
+            onSnapshot, 
+            deleteDoc, 
+            doc, 
+            getDoc, 
+            getDocs,
+            updateDoc, 
+            serverTimestamp, 
+            query, 
+            where
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+        let tiendaId = null;
+        let editandoId = null;
+        //Verifica el inicio de sesión y dispara la carga de la tienda y sus eventos.
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            tiendaId = user.uid;
+            cargarTienda();
+            cargarEventos();
+        });
+        //Busca el nombre de la tienda para mostrarlo en el sidebar.
+        async function cargarTienda() {
+            const refTienda = doc(db, "tiendas", tiendaId);
+            const snap = await getDoc(refTienda);
+            if (snap.exists()) {
+                document.getElementById("storeName").textContent = snap.data().nombre;
+            }
+        }
+        //Dibuja las tarjetas de eventos, También realiza una sub-consulta para mostrar el conteo de usuarios registrados
+        function cargarEventos() {
+            const q = query(collection(db, "eventos"), where("id_tienda", "==", tiendaId));
+            onSnapshot(q, (snapshot) => {
+                let cont = document.getElementById("eventosContainer");
+                cont.innerHTML = "";
+                snapshot.forEach((docu) => {
+                    let e = docu.data();
+                    let id = docu.id;
+                    cont.innerHTML += `
+                        <div class="card">
+                            <img src="${e.imagen || 'https://images.unsplash.com/photo-1507035895480-2b3156c31fc8'}">
+                            <div class="info">
+                                <h3>${e.nombre}</h3>
+                                <p>📅 ${e.fecha}</p>
+                                <p>⏰ ${e.hora}</p>
+                                <p>📍 ${e.ubicacion}</p>
+                                <p class="desc">${e.descripcion}</p>
+                                <p class="cupo" id="cupo-${id}">👥 0/${e.cupo || 0}</p>
+                                <div class="acciones">
+                                    <button class="ver" onclick="verUsuarios('${id}')">Ver Registros</button>
+                                    <button class="edit" onclick="editar('${id}')">✏️</button>
+                                    <button class="delete" onclick="eliminar('${id}')">🗑</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    //Consulta interna para actualizar el conteo de registros por cada evento
+                    const qReg = query(collection(db, "registros_eventos"), where("id_evento", "==", id));
+                    getDocs(qReg).then((snap) => {
+                        const total = snap.size;
+                        const el = document.getElementById(`cupo-${id}`);
+                        if (el) {
+                            el.textContent = `👥 ${total}/${e.cupo || 0}`;
+                        }
+                    });
+                });
+            });
+        }
+
+
+        //Controlan la limpieza de campos, manejo de errores visuales y visibilidad del formulario.
+        function limpiarFormulario() {
+            document.getElementById("nombre").value = "";
+            document.getElementById("ubicacion").value = "";
+            document.getElementById("fecha").value = "";
+            document.getElementById("hora").value = "";
+            document.getElementById("cupo").value = "";
+            document.getElementById("descripcion").value = "";
+            document.getElementById("imagen").value = "";
+        }
+        function limpiarErrores() {
+            document.querySelectorAll(".error").forEach((e) => {
+                e.style.display = "none";
+                e.innerText = "";
+            });
+            document.querySelectorAll("input,textarea").forEach((i) => {
+                i.classList.remove("input-error");
+            });
+        }
+        window.cancelar = function () {
+            const form = document.getElementById("formEvento");
+            form.classList.add("oculto");
+            limpiarFormulario();
+            editandoId = null;
+        }
+        window.mostrarForm = function () {
+            limpiarFormulario();
+            limpiarErrores();
+            editandoId = null;
+            document.getElementById("tituloForm").innerText = "Crear Nuevo Evento";
+            document.getElementById("btnGuardar").innerText = "Crear Evento";
+            document.getElementById("formEvento").classList.remove("oculto");
+        }
+        //Valida los campos, sube la imagen a Storage si existe y guarda el documento en Firestore.
+        //Diferencia automáticamente entre creación y edición según la variable editandoId.
+        window.crearEvento = async function () {
+            limpiarErrores();
+            let nombre = document.getElementById("nombre");
+            let ubicacion = document.getElementById("ubicacion");
+            let fecha = document.getElementById("fecha");
+            let hora = document.getElementById("hora");
+            let descripcion = document.getElementById("descripcion");
+            let cupo = document.getElementById("cupo");
+            let estado = document.getElementById("estado");
+            let valido = true;
+            function marcarError(input, id, msg) {
+                input.classList.add("input-error");
+                let e = document.getElementById(id);
+                e.innerText = msg;
+                e.style.display = "block";
+                valido = false;
+            }
+            if (!nombre.value.trim()) marcarError(nombre, "errorNombre", "Ingresa el nombre");
+            if (!ubicacion.value.trim()) marcarError(ubicacion, "errorUbicacion", "Ingresa la ubicación");
+            if (!fecha.value) marcarError(fecha, "errorFecha", "Selecciona fecha");
+            if (!hora.value) marcarError(hora, "errorHora", "Selecciona hora");
+            if (!descripcion.value.trim()) marcarError(descripcion, "errorDescripcion", "Describe el evento");
+            if (!cupo.value || cupo.value > 9999) marcarError(cupo, "errorCupo", "Máx 4 digitos");
+            if (!valido) return;
+            try {
+                let urlImagen = "";
+                let archivo = document.getElementById("imagen").files[0];
+                if (archivo) {
+                    const ruta = ref(storage, "eventos/" + Date.now() + "_" + archivo.name);
+                    await uploadBytes(ruta, archivo);
+                    urlImagen = await getDownloadURL(ruta);
+                }
+                if (editandoId) {
+                    const dataActualizar = {
+                        nombre: nombre.value,
+                        ubicacion: ubicacion.value,
+                        fecha: fecha.value,
+                        hora: hora.value,
+                        descripcion: descripcion.value,
+                        estado: estado.value,
+                        cupo: Number(cupo.value)
+                    }
+                    if (urlImagen) dataActualizar.imagen = urlImagen;
+                    await updateDoc(doc(db, "eventos", editandoId), dataActualizar);
+                } else {
+                    await addDoc(collection(db, "eventos"), {
+                        nombre: nombre.value,
+                        ubicacion: ubicacion.value,
+                        fecha: fecha.value,
+                        hora: hora.value,
+                        descripcion: descripcion.value,
+                        estado: estado.value,
+                        cupo: Number(cupo.value),
+                        registrados: 0,
+                        imagen: urlImagen,
+                        id_tienda: tiendaId,
+                        fecha_creacion: serverTimestamp()
+                    });
+                }
+                cancelar();
+            } catch (e) {
+                console.error("Error al guardar:", e);
+            }
+        }
+        //editar(): Carga los datos del evento en el formulario.
+        //eliminar(): Borra el evento y todos los registros de usuarios vinculados a el
+        window.editar = async function (id) {
+            editandoId = id;
+            const snap = await getDoc(doc(db, "eventos", id));
+            const data = snap.data();
+            document.getElementById("nombre").value = data.nombre;
+            document.getElementById("ubicacion").value = data.ubicacion;
+            document.getElementById("cupo").value = data.cupo;
+            document.getElementById("fecha").value = data.fecha;
+            document.getElementById("hora").value = data.hora;
+            document.getElementById("descripcion").value = data.descripcion;
+            document.getElementById("estado").value = data.estado;
+            document.getElementById("tituloForm").innerText = "Editar Evento";
+            document.getElementById("btnGuardar").innerText = "Guardar Cambios";
+            document.getElementById("formEvento").classList.remove("oculto");
+        }
+        window.eliminar = async function (id) {
+            if (!confirm("¿Seguro que deseas eliminar este evento y todos sus registros?")) return;
+            try {
+                const q = query(collection(db, "registros_eventos"), where("id_evento", "==", id));
+                const snapshot = await getDocs(q);
+                const promesas = [];
+                snapshot.forEach(docu => {
+                    promesas.push(deleteDoc(doc(db, "registros_eventos", docu.id)));
+                });
+                await Promise.all(promesas);
+                await deleteDoc(doc(db, "eventos", id));
+            } catch (error) {
+                console.error("Error al eliminar:", error);
+            }
+        }
+        //Busca los IDs de clientes registrados en el evento y luego obtiene su información de la colección "usuarios"
+        window.verUsuarios = async function (idEvento) {
+            document.getElementById("modal").classList.remove("oculto");
+            const lista = document.getElementById("listaUsuarios");
+            lista.innerHTML = "Cargando...";
+            try {
+                const q = query(collection(db, "registros_eventos"), where("id_evento", "==", idEvento));
+                const snapshot = await getDocs(q);
+                lista.innerHTML = "";
+                if (snapshot.empty) {
+                    lista.innerHTML = "<p>No hay usuarios registrados</p>";
+                    return;
+                }
+                for (const registro of snapshot.docs) {
+                    const data = registro.data();
+                    const clienteRef = doc(db, "usuarios", data.id_cliente);
+                    const clienteSnap = await getDoc(clienteRef);
+                    if (clienteSnap.exists()) {
+                        const cliente = clienteSnap.data();
+                        lista.innerHTML += `
+                            <div class="usuarioCard">
+                                <p><strong>Nombre:</strong> ${cliente.nombre || "Sin nombre"}</p>
+                                <p><strong>Correo:</strong> ${cliente.correo || cliente.email || "Sin correo"}</p>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (error) {
+                console.error(error);
+                lista.innerHTML = "Error cargando usuarios";
+            }
+        }
+        window.cerrarModal = function () {
+            document.getElementById("modal").classList.add("oculto");
+        }
+        //Cierra la sesión del usuario
+        document.getElementById("logoutBtn").addEventListener("click", async () => {
+            await signOut(auth);
+            window.location.href = "login.html";
+        });
+    </script>
+    <script>
+        //valida que el campo de cupo solo acepte números y limite a 4 dígitos.
+        document.addEventListener("input", function (e) {
+            if (e.target.id === "cupo") {
+                e.target.value = e.target.value.replace(/\D/g, "");
+                if (e.target.value.length > 4) {
+                    e.target.value = e.target.value.slice(0, 4);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

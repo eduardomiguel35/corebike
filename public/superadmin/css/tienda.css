@@ -1,0 +1,328 @@
+/* RESET: Configuración global */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+/* LAYOUT: Estructura del dashboard */
+.dashboard-body {
+    display: flex;
+    min-height: 100vh;
+    background: #f5f6fa;
+}
+
+/* SIDEBAR: Panel de navegación lateral */
+.sidebar {
+    width: 260px;
+    background: #ffffff;
+    padding: 30px 20px;
+    border-right: 1px solid #eee;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    height: 100vh;
+}
+
+.sidebar-header {
+    margin-bottom: 40px;
+}
+
+.sidebar-header h2 {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.sidebar-header p {
+    font-size: 12px;
+    color: #777;
+}
+
+.sidebar ul {
+    list-style: none;
+    flex-grow: 1;
+}
+
+.sidebar ul li {
+    margin-bottom: 10px;
+}
+
+.sidebar ul li a {
+    display: block;
+    padding: 12px 15px;
+    text-decoration: none;
+    color: #555;
+    border-radius: 10px;
+    transition: 0.2s;
+}
+
+.sidebar ul li a:hover {
+    background: #f2f2f2;
+}
+
+.sidebar ul li.active a {
+    background: #000;
+    color: #fff;
+}
+
+.logout {
+    text-decoration: none;
+    color: #555;
+    padding: 10px 15px;
+    border-radius: 8px;
+}
+
+.logout:hover {
+    background: #f2f2f2;
+}
+
+/* CONTENIDO: Área principal de gestión */
+.main-content {
+    margin-left: 260px;
+    flex: 1;
+    padding: 40px;
+}
+
+.main-header {
+    margin-bottom: 30px;
+}
+
+.main-header h1 {
+    font-size: 26px;
+    margin-bottom: 5px;
+}
+
+.main-header p {
+    color: #777;
+}
+
+/* MÉTRICAS: Grid de tarjetas superiores */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.metric-card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #efefef;
+}
+
+.metric-card span {
+    color: #777;
+    font-size: 14px;
+}
+
+.metric-card p {
+    font-size: 24px;
+    font-weight: bold;
+    margin-top: 5px;
+}
+
+/* BUSCADOR: Barra de búsqueda y filtros */
+.search-section {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.search-section input {
+    flex: 1;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+/* BOTONES: Estilos generales */
+.btn-black {
+    background: black;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.btn-black:hover {
+    opacity: 0.85;
+}
+
+/* TARJETAS: Grid de tiendas registradas */
+.tiendas-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.tienda-card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #efefef;
+    transition: 0.2s ease;
+}
+
+.tienda-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.tienda-card h3 {
+    margin-bottom: 5px;
+}
+
+.owner {
+    color: #777;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+/* ESTADOS: Colores de etiquetas de estado */
+.status {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+
+.status.active {
+    background: #e6f4ea;
+    color: #1e7e34;
+}
+
+.status.pending {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.suspended {
+    background: #ffcccc;
+    color: #a30000;
+}
+
+.info p {
+    margin: 6px 0;
+}
+
+.full {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.btn-danger {
+    background: transparent;
+    border: 1px solid red;
+    color: red;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.btn-danger:hover {
+    background: red;
+    color: white;
+}
+
+/* PANEL DETALLE: Animación y diseño de info extra */
+.detalle-panel {
+    margin-top: 15px;
+    padding: 15px;
+    border-radius: 10px;
+    background: #f4f4f4;
+    border: 1px solid #ddd;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+.detalle-panel p {
+    margin: 5px 0;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* RESPONSIVE: Adaptación a tablets y móviles */
+@media (max-width: 1100px) {
+    .tiendas-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tiendas-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* MODAL: Overlay y ventana de información de tienda */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-card {
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 500px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    animation: modalFade 0.25s ease;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.modal-header h3 {
+    font-size: 20px;
+}
+
+.modal-close {
+    cursor: pointer;
+    font-size: 20px;
+    border: none;
+    background: none;
+}
+
+.modal-info p {
+    margin: 10px 0;
+    font-size: 14px;
+}
+
+.modal-actions {
+    margin-top: 25px;
+    text-align: right;
+}
+
+@keyframes modalFade {
+    from {
+        opacity: 0;
+        transform: scale(.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CoreBike - Perfil</title>
+    <link rel="stylesheet" href="css/perfil.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>CoreBike</h2>
+                <span>Panel de Tienda</span>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="dashboard.html">Dashboard</a></li>
+                    <li><a href="servicios.html">Gestión de Servicios</a></li>
+                    <li><a href="horarios.html">Horarios</a></li>
+                    <li><a href="eventos.html">Gestión de Eventos</a></li>
+                    <li><a href="resenas.html">Reseñas</a></li>
+                    <li><a href="analisis.html">Análisis de Datos</a></li>
+                    <li class="active"><a href="perfil.html">Perfil y Configuración</a></li>
+                </ul>
+            </nav>
+            <div class="store-info">
+                <p class="small">Tienda actual</p>
+                <strong id="storeName">Cargando...</strong>
+            </div>
+            <button id="logoutBtn" class="logout">Cerrar Sesión</button>
+        </aside>
+        <main class="content">
+            <div class="header">
+                <div>
+                    <h1>Perfil y Configuración</h1>
+                    <p>Administra la información de tu tienda</p>
+                </div>
+                <button class="btnEditar" onclick="abrirEditar()">✏ Editar Perfil</button>
+            </div>
+            <div class="gridPerfil">
+                <div class="card full">
+                    <h3>Datos de la Tienda</h3>
+                    <div class="info">
+                        <p><strong>Nombre de la Tienda</strong></p>
+                        <p id="nombreTienda">Cargando...</p>
+                        <p><strong>Dirección</strong></p>
+                        <p id="direccionTienda">Cargando...</p>
+                        <p><strong>Teléfono</strong></p>
+                        <p id="telefonoTienda">Cargando...</p>
+                        <p><strong>Descripción</strong></p>
+                        <p id="descripcionTienda">Cargando...</p>
+                    </div>
+                </div>
+                <div class="card cuenta">
+                    <h3>Cuenta</h3>
+                    <p><strong>Usuario</strong></p>
+                    <p id="correoUsuario">Cargando...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+    <div id="modalEditar" class="modal oculto">
+        <div class="modalContent">
+            <h2>Editar Perfil</h2>
+            <div class="formGroup">
+                <label>Nombre</label>
+                <input id="editNombre">
+            </div>
+            <div class="formGroup">
+                <label>Dirección</label>
+                <input id="editDireccion">
+            </div>
+            <div class="formGroup">
+                <label>Teléfono</label>
+                <input id="editTelefono">
+            </div>
+            <div class="formGroup">
+                <label>Descripción</label>
+                <textarea id="editDescripcion"></textarea>
+            </div>
+            <div class="modalBtns">
+                <button onclick="guardarPerfil()" class="btnGuardar">Guardar</button>
+                <button onclick="cerrarModal()" class="btnCancelar">Cancelar</button>
+            </div>
+        </div>
+    </div>
+    <script type="module">
+        //Se cargan los módulos de autenticación 
+        import { auth, db } from "./java/auth.js";
+        import {
+            doc,
+            getDoc,
+            updateDoc
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            onAuthStateChanged,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        //Mantenemos el ID de la tienda 
+        let tiendaId = null;
+        let dataActual = {};
+        //Verifica el acceso del usuario, muestra su correo 
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = "login.html";
+                return;
+            }
+            tiendaId = user.uid;
+            document.getElementById("correoUsuario").textContent = user.email;
+            const snap = await getDoc(doc(db, "tiendas", tiendaId));
+            if (snap.exists()) {
+                dataActual = snap.data();
+                //Actualizar elementos de la interfaz con los datos reales
+                document.getElementById("storeName").textContent = dataActual.nombre || "Tienda";
+                document.getElementById("nombreTienda").textContent = dataActual.nombre || "-";
+                document.getElementById("direccionTienda").textContent = dataActual.direccion || "-";
+                document.getElementById("telefonoTienda").textContent = dataActual.telefono || "-";
+                document.getElementById("descripcionTienda").textContent = dataActual.descripcion || "-";
+            }
+        });
+        //Funciones para abrir el modal precargando los datos actuales y para cerrar la ventana.
+        window.abrirEditar = function () {
+            document.getElementById("editNombre").value = dataActual.nombre || "";
+            document.getElementById("editDireccion").value = dataActual.direccion || "";
+            document.getElementById("editTelefono").value = dataActual.telefono || "";
+            document.getElementById("editDescripcion").value = dataActual.descripcion || "";
+            document.getElementById("modalEditar").classList.remove("oculto");
+        };
+        window.cerrarModal = function () {
+            document.getElementById("modalEditar").classList.add("oculto");
+        };
+        //Toma los valores de los inputs del modal y actualiza 
+        window.guardarPerfil = async function () {
+            try {
+                await updateDoc(doc(db, "tiendas", tiendaId), {
+                    nombre: document.getElementById("editNombre").value,
+                    direccion: document.getElementById("editDireccion").value,
+                    telefono: document.getElementById("editTelefono").value,
+                    descripcion: document.getElementById("editDescripcion").value
+                });
+                cerrarModal();
+                location.reload();
+            } catch (error) {
+                console.error("Error al actualizar perfil:", error);
+            }
+        };
+        //Ejecuta el logout de Firebase y redirige al login.
+        document.getElementById("logoutBtn").onclick = () => {
+            signOut(auth).then(() => {
+                window.location.href = "login.html";
+            });
+        };
+    </script>
+</body>
+</html>
